@@ -26,6 +26,7 @@ interface ComparisonResult {
   added: string[];
   removed: string[];
   unchanged: number;
+  incomplete: boolean;
   statsChange: {
     total: number;
     active: number;
@@ -89,7 +90,9 @@ export function ScanComparison() {
         takeover: (scanData2?.takeover_vulnerable || 0) - (scanData1?.takeover_vulnerable || 0),
       };
 
-      setComparison({ added, removed, unchanged, statsChange });
+      const incomplete = Boolean(scanData1?.is_partial || scanData2?.is_partial);
+
+      setComparison({ added, removed, unchanged, incomplete, statsChange });
     } catch (error) {
       toast.error("Failed to compare scans");
     } finally {
@@ -208,6 +211,12 @@ export function ScanComparison() {
           {/* Results */}
           {comparison && (
             <div className="space-y-4 animate-fade-in">
+              {comparison.incomplete && (
+                <p role="alert" className="text-sm text-warning">
+                  At least one of these scans is incomplete, so a name can be missing here without
+                  having changed.
+                </p>
+              )}
               {/* Stats Changes */}
               <Card className="p-4 bg-muted/20 border-border">
                 <h4 className="font-mono text-sm text-primary mb-3">Statistics Changes</h4>

@@ -123,4 +123,18 @@ describe("useScans", () => {
     expect(mocks.fetchScanResult).not.toHaveBeenCalled();
     expect(mocks.toast.error).not.toHaveBeenCalled();
   });
+
+  it("does not start a scan that was stopped before the server answered", async () => {
+    let answer!: (value: unknown) => void;
+    mocks.insert.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    const { result, scan } = await start();
+    await act(() => result.current.stopScan());
+    await act(async () => {
+      answer({ data: { id: "scan-1" }, error: null });
+      await scan;
+    });
+    expect(mocks.callFunction).not.toHaveBeenCalled();
+    expect(mocks.remove).toHaveBeenCalled();
+    expect(result.current.isScanning).toBe(false);
+  });
 });

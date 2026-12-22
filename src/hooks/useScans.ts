@@ -38,16 +38,20 @@ export function useScans() {
   const [scanResult, setScanResult] = useState<ScanResult | null>(null);
   // The scan this page is following. Anything that arrives for another one is ignored.
   const activeScan = useRef<string | null>(null);
+  // Changes when a scan starts or stops, so a start that is still waiting for the server notices.
+  const run = useRef(0);
 
   useEffect(
     () => () => {
       activeScan.current = null;
+      run.current++;
     },
     []
   );
 
   const reset = useCallback(() => {
     activeScan.current = null;
+    run.current++;
     setIsScanning(false);
     setScanProgress(0);
     setCurrentTask("");
@@ -102,11 +106,11 @@ export function useScans() {
       return;
     }
 
+    const thisRun = ++run.current;
     setIsScanning(true);
     setScanProgress(0);
     setCurrentTask("Starting");
     setScanResult(null);
-    let scanId: string | null = null;
     try {
       const { data, error } = await supabase
         .from("scans")
@@ -118,7 +122,12 @@ export function useScans() {
         .select("id")
         .single();
       if (error) throw new Error(error.message);
-      scanId = data.id;
+      const scanId = data.id;
+      if (run.current !== thisRun) {
+        // Stopped before the server answered, so the scan must not start.
+        await supabase.from("scans").delete().eq("id", scanId).eq("status", "pending");
+        return;
+      }
       activeScan.current = scanId;
       try {
         await callFunction("subdomain-scan", { scanId, options });
@@ -129,18 +138,19 @@ export function useScans() {
       }
       await followScan(scanId);
     } catch (error) {
-      if (scanId === null || activeScan.current === scanId) {
-        toast.error(`Scan failed: ${message(error)}`);
-      }
+      if (run.current === thisRun) toast.error(`Scan failed: ${message(error)}`);
     } finally {
-      if (scanId === null || activeScan.current === scanId) reset();
+      if (run.current === thisRun) reset();
     }
   };
 
   const stopScan = useCallback(async () => {
     const scanId = activeScan.current;
     reset();
-    if (!scanId) return;
+    if (!scanId) {
+      toast.info("Scan stopped");
+      return;
+    }
     const { error } = await supabase.rpc("cancel_scan", { p_scan_id: scanId });
     if (error) toast.error("Could not stop the scan on the server.");
     else toast.info("Scan stopped");
