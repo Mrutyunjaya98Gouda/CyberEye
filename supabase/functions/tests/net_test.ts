@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import {
   parseResponse,
   readDnsAnswers,
+  readDnsReply,
   redirectTarget,
   requestAddress,
   safeGet,
@@ -156,4 +157,29 @@ Deno.test("gives up on a server that never answers", async () => {
   assert.ok(Date.now() - started < 2_000);
   (await accepted).close();
   listener.close();
+});
+
+Deno.test("gives up on a connection attempt that the runtime cannot abort", async () => {
+  const connect = Deno.connect;
+  // Stands in for an address that silently drops packets.
+  Deno.connect = (() => new Promise(() => {})) as unknown as typeof Deno.connect;
+  try {
+    const url = new URL("http://a.example.com/");
+    const outcome = await Promise.race([
+      requestAddress("127.0.0.1", url, AbortSignal.timeout(100), 80).catch(() => "gave up"),
+      new Promise((resolve) => setTimeout(() => resolve("still waiting"), 1_000)),
+    ]);
+    assert.equal(outcome, "gave up");
+  } finally {
+    Deno.connect = connect;
+  }
+});
+
+Deno.test("a resolver error is a failure, and a missing name is not", () => {
+  assert.throws(() => readDnsReply({ Status: 2 }), /status 2/);
+  assert.throws(() => readDnsReply({}));
+  assert.equal(readDnsReply({ Status: 3 }).exists, false);
+  assert.deepEqual(readDnsReply({ Status: 0, Answer: [{ type: 1, data: "8.8.8.8" }] }).ips, [
+    "8.8.8.8",
+  ]);
 });

@@ -50,6 +50,11 @@ export function createHandler({ client, network, background, timeLimitMs }: Hand
     if (error) console.error("Could not mark the scan as failed:", error.message);
   };
 
+  const discard = async (scanId: string) => {
+    const { error } = await client.from("subdomains").delete().eq("scan_id", scanId);
+    if (error) console.error("Could not remove unfinished results:", error.message);
+  };
+
   const work = async (scanId: string, domain: string, options: ScanOptions) => {
     try {
       const outcome = await runScan(
@@ -77,13 +82,10 @@ export function createHandler({ client, network, background, timeLimitMs }: Hand
           .slice(i, i + BATCH_SIZE)
           .map((finding) => ({ scan_id: scanId, ...finding }));
         const { error } = await client.from("subdomains").insert(rows);
-        if (error) {
-          await client.from("subdomains").delete().eq("scan_id", scanId);
-          throw new Error(`Saving results failed: ${error.message}`);
-        }
+        if (error) throw new Error(`Saving results failed: ${error.message}`);
       }
 
-      const { error } = await client
+      const { data, error } = await client
         .from("scans")
         .update({
           status: "completed",
@@ -95,10 +97,14 @@ export function createHandler({ client, network, background, timeLimitMs }: Hand
           ...summarise(outcome.findings),
         })
         .eq("id", scanId)
-        .eq("status", "running");
+        .eq("status", "running")
+        .select("id");
       if (error) throw new Error(`Finishing the scan failed: ${error.message}`);
+      // The owner stopped the scan while the results were being saved.
+      if (data.length === 0) await discard(scanId);
     } catch (error) {
       console.error("Scan failed:", error instanceof Error ? error.message : error);
+      await discard(scanId);
       await fail(scanId, "The scan failed. No results were saved. Please try again.");
     }
   };

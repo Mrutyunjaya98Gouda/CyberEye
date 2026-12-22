@@ -33,15 +33,23 @@ export function readDnsAnswers(answers: DohAnswer[]): DnsResult {
   };
 }
 
-/** Throws when the resolver cannot be reached, so an outage is not read as "no such name". */
+/** Throws unless the resolver gave a definite answer, so a failure is not read as "no such name". */
+export function readDnsReply(reply: { Status?: number; Answer?: DohAnswer[] }): DnsResult {
+  const NOERROR = 0;
+  const NXDOMAIN = 3;
+  if (reply.Status !== NOERROR && reply.Status !== NXDOMAIN) {
+    throw new Error(`DNS lookup failed with status ${reply.Status}`);
+  }
+  return readDnsAnswers(reply.Answer ?? []);
+}
+
 export async function resolveDNS(name: string, signal?: AbortSignal): Promise<DnsResult> {
   const response = await fetch(
     `https://dns.google/resolve?name=${encodeURIComponent(name)}&type=A`,
     { signal: withTimeout(5_000, signal) }
   );
   if (!response.ok) throw new Error(`DNS resolver returned ${response.status}`);
-  const data = await response.json();
-  return readDnsAnswers(data.Answer ?? []);
+  return readDnsReply(await response.json());
 }
 
 function withTimeout(ms: number, signal?: AbortSignal): AbortSignal {
@@ -78,6 +86,26 @@ export async function requestAddress(
   signal: AbortSignal,
   port: number
 ): Promise<HttpResult | null> {
+  signal.throwIfAborted();
+  // Not every runtime can abort a connection attempt, so do not wait for it after the limit.
+  let onAbort = () => {};
+  const aborted = new Promise<never>((_, reject) => {
+    onAbort = () => reject(signal.reason);
+    signal.addEventListener("abort", onAbort, { once: true });
+  });
+  try {
+    return await Promise.race([exchange(ip, url, signal, port), aborted]);
+  } finally {
+    signal.removeEventListener("abort", onAbort);
+  }
+}
+
+async function exchange(
+  ip: string,
+  url: URL,
+  signal: AbortSignal,
+  port: number
+): Promise<HttpResult | null> {
   let conn: Deno.Conn = await Deno.connect({ hostname: ip, port, signal });
   const close = () => {
     try {
@@ -88,6 +116,7 @@ export async function requestAddress(
   };
   signal.addEventListener("abort", close, { once: true });
   try {
+    signal.throwIfAborted();
     if (url.protocol === "https:") {
       conn = await Deno.startTls(conn as Deno.TcpConn, { hostname: url.hostname });
     }

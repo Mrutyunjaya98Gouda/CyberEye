@@ -15,6 +15,7 @@ import { COMMON_SUBDOMAINS } from "./wordlist.ts";
 
 const CONCURRENCY = 20;
 const MAX_NAMES = 2_000;
+const MAX_HEADER_TEXT = 200;
 const PERMUTATION_BASES = [
   "api",
   "app",
@@ -285,8 +286,10 @@ async function probe(name: string, deps: ScanDeps, signal: AbortSignal): Promise
   return {
     http: plain?.status ?? null,
     https: secure?.status ?? null,
-    server: result?.headers.get("server") ?? null,
-    technologies: result ? detectTechnologies(result.headers) : [],
+    server: result?.headers.get("server")?.slice(0, MAX_HEADER_TEXT) ?? null,
+    technologies: result
+      ? detectTechnologies(result.headers).map((t) => t.slice(0, MAX_HEADER_TEXT))
+      : [],
     body: result?.body ?? null,
     wayback,
   };

@@ -132,7 +132,9 @@ Deno.test("stops when the owner cancels", async () => {
 
 const SCAN = "11111111-1111-1111-1111-111111111111";
 
-function server(over: { claimError?: string; insertError?: string; domain?: string } = {}) {
+function server(
+  over: { claimError?: string; insertError?: string; domain?: string; stopped?: boolean } = {}
+) {
   const log: { table?: string; op: string; value?: unknown }[] = [];
   const client = {
     auth: {
@@ -157,7 +159,14 @@ function server(over: { claimError?: string; insertError?: string; domain?: stri
         const result =
           op === "insert" && over.insertError
             ? { data: null, error: { message: over.insertError } }
-            : { data: [{ id: SCAN }], error: null };
+            : {
+                // A stopped scan is no longer running, so finishing it matches no row.
+                data:
+                  over.stopped && (value as { status?: string })?.status === "completed"
+                    ? []
+                    : [{ id: SCAN }],
+                error: null,
+              };
         const chain = {
           eq: () => chain,
           select: () => chain,
@@ -258,4 +267,29 @@ Deno.test("refuses a stored internal domain", async () => {
   const s = server({ domain: "db.internal" });
   assert.equal((await s.call("good", { scanId: SCAN })).status, 400);
   assert.deepEqual(finalStatus(s.log), ["failed"]);
+});
+
+Deno.test("a scan stopped while results are saved keeps none of them", async () => {
+  const s = server({ stopped: true });
+  await s.call("good", { scanId: SCAN });
+  await s.finished();
+  assert.deepEqual(
+    s.log.filter((l) => l.table === "subdomains").map((l) => l.op),
+    ["insert", "delete"]
+  );
+});
+
+Deno.test("limits text that the scanned server chooses", async () => {
+  const headers = new Headers({ server: "s".repeat(9_000), "x-powered-by": "p".repeat(9_000) });
+  const out = await runScan(
+    "example.com",
+    {},
+    deps(
+      { "www.example.com": dns("8.8.8.8") },
+      { get: () => Promise.resolve({ status: 200, headers, body: "" }) }
+    ),
+    5_000
+  );
+  assert.equal(out.findings[0].server!.length, 200);
+  assert.equal(out.findings[0].technologies[0].length, 200);
 });
