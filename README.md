@@ -37,15 +37,16 @@ You need Node.js 20.19 or later and a [Supabase](https://supabase.com) project.
 ```bash
 npm ci
 cp .env.example .env    # add your project URL and publishable key
-npx supabase link
-npx supabase db push
-npx supabase functions deploy subdomain-scan ai-predict
+npx supabase@3 login
+npx supabase@3 link
+npx supabase@3 db push --remote    # without --remote it changes only a local database
+npx supabase@3 functions deploy subdomain-scan ai-predict
 npm run dev             # http://localhost:8080
 ```
 
-For AI suggestions: `npx supabase secrets set OPENAI_API_KEY=...`
+For AI suggestions: `npx supabase@3 secrets set OPENAI_API_KEY=...`
 
-**Upgrading from 2.0?** Run `db push` before you deploy the functions. Version 2.0 had two policies that let anyone read and change every scan, and this update removes them. It also stored passwords from its offline accounts in the browser as plain text. The app deletes them on its next start, but anyone who reused such a password should change it.
+**Upgrading from 2.0?** Run `db push --remote` before you deploy the functions. Version 2.0 had two policies that let anyone read and change every scan, and this update removes them. It also stored passwords from its offline accounts in the browser as plain text. The app deletes them on its next start, but anyone who reused such a password should change it.
 
 ## Tests
 
