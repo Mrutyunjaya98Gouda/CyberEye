@@ -21,7 +21,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.app.json",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:functions": "deno test --allow-net=127.0.0.1 supabase/functions/tests",
+    "test:functions": "deno test --node-modules-dir=none --allow-net=127.0.0.1 supabase/functions/tests",
     "test:database": "supabase/tests/run.sh",
     "test:ui": "vitest --ui",
     "test:coverage": "vitest --coverage",
