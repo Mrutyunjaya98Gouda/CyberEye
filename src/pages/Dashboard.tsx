@@ -5,8 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { useNavigate } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
-import { getLocalScans } from "@/lib/localScanStore";
+import { fetchScans, type ScanRow } from "@/lib/scans";
 import {
   Activity,
   Globe,
@@ -22,18 +21,6 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
-interface ScanRecord {
-  id: string;
-  target_domain: string;
-  status: string;
-  total_subdomains: number | null;
-  active_subdomains: number | null;
-  anomalies: number | null;
-  cloud_assets: number | null;
-  takeover_vulnerable: number | null;
-  created_at: string;
-}
-
 interface DashboardStats {
   totalScans: number;
   totalSubdomains: number;
@@ -41,10 +28,10 @@ interface DashboardStats {
   totalTakeovers: number;
   totalCloudAssets: number;
   activeSubdomains: number;
-  recentScans: ScanRecord[];
+  recentScans: ScanRow[];
 }
 
-function computeStats(scans: ScanRecord[]): DashboardStats {
+function computeStats(scans: ScanRow[]): DashboardStats {
   const totalScans = scans.length;
   const totalSubdomains = scans.reduce((acc, s) => acc + (s.total_subdomains || 0), 0);
   const totalAnomalies = scans.reduce((acc, s) => acc + (s.anomalies || 0), 0);
@@ -66,11 +53,8 @@ function computeStats(scans: ScanRecord[]): DashboardStats {
 const Dashboard = () => {
   const { user, loading } = useAuth();
   const navigate = useNavigate();
-  const [stats, setStats] = useState<DashboardStats>(() => {
-    const local = getLocalScans() as any as ScanRecord[];
-    return computeStats(local || []);
-  });
-  const [loadingStats, setLoadingStats] = useState(false);
+  const [stats, setStats] = useState<DashboardStats>(() => computeStats([]));
+  const [loadingStats, setLoadingStats] = useState(true);
 
   useEffect(() => {
     if (!loading && !user) {
@@ -85,24 +69,10 @@ const Dashboard = () => {
   }, [user]);
 
   const fetchDashboardStats = async () => {
-    // 1. Immediately update with local storage to avoid any UI stutter
-    const local = getLocalScans() as any as ScanRecord[];
-    if (local && local.length > 0) {
-      setStats(computeStats(local));
-    }
-
-    // 2. Revalidate with Supabase if online
     try {
-      const { data: scans, error: scansError } = (await Promise.race([
-        supabase.from("scans").select("*").order("created_at", { ascending: false }),
-        new Promise((_, reject) => setTimeout(() => reject(new Error("Timeout")), 800)),
-      ])) as any;
-
-      if (!scansError && scans && scans.length > 0) {
-        setStats(computeStats(scans));
-      }
+      setStats(computeStats(await fetchScans()));
     } catch {
-      // Supabase is offline or timed out; local stats are already active
+      toast.error("Could not load your scans. Please try again later.");
     } finally {
       setLoadingStats(false);
     }

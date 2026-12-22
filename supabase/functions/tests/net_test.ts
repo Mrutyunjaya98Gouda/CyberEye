@@ -1,0 +1,159 @@
+import assert from "node:assert/strict";
+import {
+  parseResponse,
+  readDnsAnswers,
+  redirectTarget,
+  requestAddress,
+  safeGet,
+  type DnsResult,
+} from "../_shared/net.ts";
+import type { HttpResult } from "../_shared/detection.ts";
+
+const dns = (...ips: string[]): DnsResult => readDnsAnswers(ips.map((data) => ({ type: 1, data })));
+const reply = (status: number, location?: string): HttpResult => ({
+  status,
+  headers: new Headers(location ? { location } : {}),
+  body: "",
+});
+
+function network(names: Record<string, DnsResult>, pages: Record<string, HttpResult>) {
+  const contacted: string[] = [];
+  return {
+    contacted,
+    deps: {
+      resolve: (name: string) => Promise.resolve(names[name] ?? dns()),
+      request: (ip: string, url: URL) => {
+        contacted.push(`${ip} ${url.href}`);
+        return Promise.resolve(pages[url.href] ?? null);
+      },
+    },
+  };
+}
+
+Deno.test("separates private addresses and keeps the first CNAME", () => {
+  const result = readDnsAnswers([
+    { type: 5, data: "a.hosting.net." },
+    { type: 5, data: "b.hosting.net." },
+    { type: 1, data: "8.8.8.8" },
+    { type: 1, data: "10.0.0.5" },
+  ]);
+  assert.deepEqual(result, {
+    exists: true,
+    ips: ["8.8.8.8"],
+    privateIps: ["10.0.0.5"],
+    cname: "a.hosting.net",
+  });
+});
+
+Deno.test(
+  "never contacts a name with a private address, even behind a CNAME or beside a public one",
+  async () => {
+    const { contacted, deps } = network(
+      {
+        "in.example.com": { exists: true, ips: [], privateIps: ["10.0.0.5"], cname: "x.net" },
+        "mix.example.com": dns("8.8.8.8", "127.0.0.1"),
+      },
+      {}
+    );
+    assert.equal(await safeGet("https://in.example.com/", undefined, deps), null);
+    assert.equal(await safeGet("https://mix.example.com/", undefined, deps), null);
+    assert.deepEqual(contacted, []);
+  }
+);
+
+Deno.test("checks every redirect", async () => {
+  const { contacted, deps } = network(
+    {
+      "a.example.com": dns("8.8.8.8"),
+      "b.example.com": dns("9.9.9.9"),
+      "c.example.com": dns("169.254.169.254"),
+    },
+    {
+      "https://a.example.com/": reply(302, "https://b.example.com/next"),
+      "https://b.example.com/next": reply(301, "http://c.example.com/latest/meta-data"),
+    }
+  );
+  const result = await safeGet("https://a.example.com/", undefined, deps);
+  assert.equal(result?.status, 302);
+  assert.deepEqual(contacted, [
+    "8.8.8.8 https://a.example.com/",
+    "9.9.9.9 https://b.example.com/next",
+  ]);
+});
+
+Deno.test("stops at a redirect loop", async () => {
+  const { contacted, deps } = network(
+    { "a.example.com": dns("8.8.8.8") },
+    { "https://a.example.com/": reply(302, "/") }
+  );
+  assert.equal((await safeGet("https://a.example.com/", undefined, deps))?.status, 302);
+  assert.equal(contacted.length, 4);
+});
+
+Deno.test("refuses redirects to addresses, ports, credentials and other schemes", () => {
+  const from = new URL("https://a.example.com/");
+  for (const bad of [
+    "http://127.0.0.1/",
+    "http://2130706433/",
+    "http://[::1]/",
+    "https://b.example.com:8443/",
+    "https://u:p@b.example.com/",
+    "file:///etc/passwd",
+    "http://db.internal/",
+    "http://%",
+  ]) {
+    assert.equal(redirectTarget(bad, from), null, bad);
+  }
+  assert.equal(redirectTarget("/login", from)?.href, "https://a.example.com/login");
+});
+
+Deno.test("reads a response and ignores broken ones", () => {
+  const bytes = (s: string) => new TextEncoder().encode(s);
+  const result = parseResponse(
+    bytes("HTTP/1.1 404 Not Found\r\nServer: x\r\nbad line\r\n\r\ncafé")
+  );
+  assert.equal(result?.status, 404);
+  assert.equal(result?.headers.get("server"), "x");
+  assert.equal(result?.body, "café");
+  assert.equal(parseResponse(bytes("SSH-2.0-OpenSSH\r\n\r\n")), null);
+  assert.equal(parseResponse(bytes("HTTP/1.1 200 OK\r\nno end")), null);
+});
+
+Deno.test("sends a real request to the given address with the right host name", async () => {
+  let seen = "";
+  const server = Deno.serve({ port: 0, hostname: "127.0.0.1", onListen: () => {} }, (req) => {
+    seen = `${req.method} ${req.headers.get("host")} ${new URL(req.url).pathname}`;
+    return new Response("x".repeat(200_000), { headers: { server: "test" } });
+  });
+  try {
+    const result = await requestAddress(
+      "127.0.0.1",
+      new URL("http://www.example.com/p"),
+      AbortSignal.timeout(3_000),
+      server.addr.port
+    );
+    assert.equal(seen, "GET www.example.com /p");
+    assert.equal(result?.status, 200);
+    assert.equal(result?.headers.get("server"), "test");
+    assert.equal(result!.body.length, 16 * 1024);
+  } finally {
+    await server.shutdown();
+  }
+});
+
+Deno.test("gives up on a server that never answers", async () => {
+  const listener = Deno.listen({ port: 0, hostname: "127.0.0.1" });
+  const accepted = listener.accept();
+  const started = Date.now();
+  await assert.rejects(
+    requestAddress(
+      "127.0.0.1",
+      new URL("http://a.example.com/"),
+      AbortSignal.timeout(300),
+      listener.addr.port
+    )
+  );
+  assert.ok(Date.now() - started < 2_000);
+  (await accepted).close();
+  listener.close();
+});

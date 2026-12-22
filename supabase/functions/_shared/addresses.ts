@@ -1,0 +1,96 @@
+// Decides which names and addresses the scanner may contact.
+
+const DOMAIN_REGEX =
+  /^(?=.{1,253}$)(?!-)[a-z0-9-]{1,63}(?<!-)(\.(?!-)[a-z0-9-]{1,63}(?<!-))*\.(?:[a-z]{2,63}|xn--[a-z0-9-]{2,59})$/;
+
+const INTERNAL_SUFFIXES = [
+  ".local",
+  ".internal",
+  ".localhost",
+  ".localdomain",
+  ".lan",
+  ".home",
+  ".corp",
+  ".private",
+  ".intranet",
+  ".arpa",
+];
+
+const BLOCKED_DOMAINS = ["metadata.google.internal", "metadata.azure.com"];
+
+export function normaliseDomain(input: string): string {
+  return input
+    .trim()
+    .toLowerCase()
+    .replace(/^[a-z]+:\/\//, "")
+    .replace(/[/?#].*$/, "")
+    .replace(/\.$/, "");
+}
+
+export function isValidDomain(domain: string): { valid: boolean; error?: string } {
+  const name = domain.toLowerCase();
+  if (/^[\d.]+$/.test(name)) {
+    return { valid: false, error: "IP addresses are not allowed. Please provide a domain name." };
+  }
+  if (name.includes(":")) {
+    return {
+      valid: false,
+      error: "Ports and IPv6 addresses are not allowed. Please provide a domain name.",
+    };
+  }
+  if (BLOCKED_DOMAINS.some((d) => name === d || name.endsWith("." + d))) {
+    return { valid: false, error: "This domain is not allowed for scanning." };
+  }
+  if (INTERNAL_SUFFIXES.some((suffix) => name.endsWith(suffix))) {
+    return { valid: false, error: "Internal/local domains are not allowed for scanning." };
+  }
+  if (!DOMAIN_REGEX.test(name)) {
+    return { valid: false, error: "Invalid domain format. Please provide a valid domain name." };
+  }
+  return { valid: true };
+}
+
+export function isSubdomainOf(name: string, domain: string): boolean {
+  return name.endsWith("." + domain);
+}
+
+// Every IPv4 block that is not ordinary public unicast space (IANA special-purpose registry).
+const NON_PUBLIC_BLOCKS: [string, number][] = [
+  ["0.0.0.0", 8],
+  ["10.0.0.0", 8],
+  ["100.64.0.0", 10],
+  ["127.0.0.0", 8],
+  ["169.254.0.0", 16],
+  ["172.16.0.0", 12],
+  ["192.0.0.0", 24],
+  ["192.0.2.0", 24],
+  ["192.88.99.0", 24],
+  ["192.168.0.0", 16],
+  ["198.18.0.0", 15],
+  ["198.51.100.0", 24],
+  ["203.0.113.0", 24],
+  ["224.0.0.0", 4],
+  ["240.0.0.0", 4],
+];
+
+function toNumber(ip: string): number | null {
+  const parts = ip.split(".");
+  if (parts.length !== 4) return null;
+  let value = 0;
+  for (const part of parts) {
+    // Leading zeros are refused because some parsers read them as octal.
+    if (!/^(0|[1-9]\d{0,2})$/.test(part) || Number(part) > 255) return null;
+    value = value * 256 + Number(part);
+  }
+  return value;
+}
+
+/** True only for a well-formed, publicly routable IPv4 address. */
+export function isPublicIPv4(ip: string): boolean {
+  const value = toNumber(ip);
+  if (value === null) return false;
+  return !NON_PUBLIC_BLOCKS.some(([base, bits]) => {
+    const size = 2 ** (32 - bits);
+    return Math.floor(value / size) === Math.floor(toNumber(base)! / size);
+  });
+}

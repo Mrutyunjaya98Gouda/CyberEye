@@ -44,8 +44,7 @@ import {
 } from "@/components/ui/select";
 import { useScans } from "@/hooks/useScans";
 import { useAuth } from "@/hooks/useAuth";
-import { supabase } from "@/integrations/supabase/client";
-import { getLocalScans } from "@/lib/localScanStore";
+import { fetchScans } from "@/lib/scans";
 import { FilterOptions, ViewMode, defaultScanResult, ScanOptions } from "@/types/subdomain";
 import {
   Globe,
@@ -56,8 +55,6 @@ import {
   Share2,
   Code,
   Shield,
-  Pause,
-  Play,
   Square,
   History,
   RefreshCw,
@@ -67,14 +64,11 @@ const Index = () => {
   const { user, loading: authLoading } = useAuth();
   const {
     isScanning,
-    isPaused,
     scanProgress,
     currentTask,
     scanResult,
     startScan,
     stopScan,
-    pauseScan,
-    resumeScan,
     loadPreviousScan,
     clearResults,
   } = useScans();
@@ -90,51 +84,15 @@ const Index = () => {
   });
   const [recentScans, setRecentScans] = useState<
     { id: string; target_domain: string; created_at: string; status: string }[]
-  >(() => {
-    const local = getLocalScans();
-    return (local || []).map((s) => ({
-      id: s.id,
-      target_domain: s.target_domain,
-      created_at: s.created_at,
-      status: s.status,
-    }));
-  });
+  >([]);
   const [selectedPreviousScan, setSelectedPreviousScan] = useState<string>("");
 
   const fetchRecentScans = useCallback(async () => {
     if (!user) return;
-    const localScans = getLocalScans();
-    if (localScans && localScans.length > 0) {
-      setRecentScans(
-        localScans
-          .filter((s) => s.user_id === user.id || !s.user_id)
-          .map((s) => ({
-            id: s.id,
-            target_domain: s.target_domain,
-            created_at: s.created_at,
-            status: s.status,
-          }))
-      );
-    }
-
     try {
-      const { data } = (await Promise.race([
-        supabase
-          .from("scans")
-          .select("id, target_domain, created_at, status")
-          .eq("user_id", user.id)
-          .eq("status", "completed")
-          .order("created_at", { ascending: false })
-          .limit(10),
-        new Promise((_, reject) => setTimeout(() => reject(new Error("Timeout")), 800)),
-      ])) as any;
-
-      if (data && data.length > 0) {
-        setRecentScans(data);
-        return;
-      }
+      setRecentScans(await fetchScans({ completedOnly: true, limit: 10 }));
     } catch {
-      // fallback
+      setRecentScans([]);
     }
   }, [user]);
 
@@ -174,6 +132,7 @@ const Index = () => {
 
   const hasResults =
     currentScanResult.status === "completed" && currentScanResult.subdomains.length > 0;
+  const foundNothing = currentScanResult.status === "completed" && !hasResults;
 
   return (
     <div className="min-h-screen bg-background">
@@ -188,9 +147,7 @@ const Index = () => {
           <div className="text-center py-8 space-y-4">
             <div className="flex items-center justify-center gap-3 text-muted-foreground">
               <Shield className="h-8 w-8 text-primary/50" />
-              <p className="text-sm font-mono">
-                Sign in to save your scans and access full features
-              </p>
+              <p className="text-sm font-mono">Sign in to run a scan</p>
             </div>
           </div>
         )}
@@ -230,21 +187,10 @@ const Index = () => {
           <div className="space-y-4">
             <ScanProgress
               progress={scanProgress}
-              status={isPaused ? "Scan paused" : "Reconnaissance in progress"}
+              status="Scan in progress"
               currentTask={currentTask}
             />
             <div className="flex items-center justify-center gap-3">
-              {isPaused ? (
-                <Button variant="cyber" onClick={resumeScan}>
-                  <Play className="h-4 w-4 mr-2" />
-                  Resume
-                </Button>
-              ) : (
-                <Button variant="outline" onClick={pauseScan}>
-                  <Pause className="h-4 w-4 mr-2" />
-                  Pause
-                </Button>
-              )}
               <Button variant="destructive" onClick={stopScan}>
                 <Square className="h-4 w-4 mr-2" />
                 Stop Scan
@@ -381,10 +327,13 @@ const Index = () => {
               <Globe className="h-16 w-16 text-primary/30 mx-auto animate-float" />
               <div className="absolute -top-2 -right-2 h-4 w-4 bg-primary/50 rounded-full animate-pulse" />
             </div>
-            <h2 className="text-xl font-mono text-foreground">Ready to Scan</h2>
+            <h2 className="text-xl font-mono text-foreground">
+              {foundNothing ? "No subdomains found" : "Ready to Scan"}
+            </h2>
             <p className="text-muted-foreground max-w-md mx-auto">
-              Enter a target domain above to begin subdomain enumeration and attack surface
-              reconnaissance.
+              {foundNothing
+                ? `The scan of ${currentScanResult.targetDomain} finished and found no subdomains.`
+                : "Enter a domain that you own or have permission to test."}
             </p>
           </div>
         )}
@@ -393,8 +342,8 @@ const Index = () => {
       <footer className="border-t border-border py-6 mt-auto">
         <div className="container mx-auto px-6">
           <div className="flex items-center justify-between text-xs text-muted-foreground font-mono">
-            <span>CYBEREYE v2.0.0</span>
-            <span>© 2026 Advanced Attack Surface Intelligence</span>
+            <span>CYBEREYE v2.1.0</span>
+            <span>Scan only domains you own or have permission to test</span>
           </div>
         </div>
       </footer>

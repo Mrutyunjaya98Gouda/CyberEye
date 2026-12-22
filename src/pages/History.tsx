@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { getLocalScans, deleteLocalScan } from "@/lib/localScanStore";
+import { fetchScans, type ScanRow } from "@/lib/scans";
 import { Clock, Globe, Trash2, Filter, ArrowUpDown, Eye } from "lucide-react";
 import { toast } from "sonner";
 import { ScanDetails } from "@/components/scan/ScanDetails";
@@ -18,28 +18,15 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-interface ScanRecord {
-  id: string;
-  target_domain: string;
-  status: string;
-  total_subdomains: number;
-  active_subdomains: number;
-  anomalies: number;
-  cloud_assets: number;
-  takeover_vulnerable: number;
-  created_at: string;
-  completed_at: string | null;
-}
-
 type SortOption = "date-desc" | "date-asc" | "target-asc" | "target-desc";
 type FilterStatus = "all" | "completed" | "running" | "failed";
 
 const History = () => {
   const { user, loading } = useAuth();
   const navigate = useNavigate();
-  const [scans, setScans] = useState<ScanRecord[]>(() => (getLocalScans() as any) || []);
-  const [loadingScans, setLoadingScans] = useState(() => (getLocalScans()?.length || 0) === 0);
-  const [selectedScan, setSelectedScan] = useState<ScanRecord | null>(null);
+  const [scans, setScans] = useState<ScanRow[]>([]);
+  const [loadingScans, setLoadingScans] = useState(true);
+  const [selectedScan, setSelectedScan] = useState<ScanRow | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
 
   // Sorting and Filtering State
@@ -54,52 +41,26 @@ const History = () => {
 
   useEffect(() => {
     if (user) {
-      fetchScans();
+      loadScans();
     }
   }, [user]);
 
-  const fetchScans = async () => {
-    // 1. Immediately refresh from local storage so there is 0ms delay
-    const localScans = getLocalScans();
-    if (localScans && localScans.length > 0) {
-      setScans(localScans as any);
+  const loadScans = async () => {
+    try {
+      setScans(await fetchScans());
+    } catch {
+      toast.error("Could not load your scans. Please try again later.");
+    } finally {
       setLoadingScans(false);
     }
-
-    try {
-      const { data, error } = (await Promise.race([
-        supabase.from("scans").select("*").order("created_at", { ascending: false }),
-        new Promise((_, reject) => setTimeout(() => reject(new Error("Timeout")), 800)),
-      ])) as any;
-
-      if (!error && data && data.length > 0) {
-        setScans((data as ScanRecord[]) || []);
-        setLoadingScans(false);
-        return;
-      }
-    } catch {
-      // fallback
-    }
-
-    if (!localScans || localScans.length === 0) {
-      setScans([]);
-    }
-    setLoadingScans(false);
   };
 
   const deleteScan = async (scanId: string) => {
-    try {
-      await Promise.race([
-        supabase.from("scans").delete().eq("id", scanId),
-        new Promise((_, reject) => setTimeout(() => reject(new Error("Timeout")), 1000)),
-      ]).catch((_e) => {
-        void _e;
-      });
-    } catch (_e) {
-      void _e;
+    const { error } = await supabase.from("scans").delete().eq("id", scanId);
+    if (error) {
+      toast.error("Could not delete the scan. Please try again later.");
+      return;
     }
-
-    deleteLocalScan(scanId);
     setScans((prev) => prev.filter((s) => s.id !== scanId));
     toast.success("Scan deleted");
   };
@@ -144,7 +105,7 @@ const History = () => {
     }
   };
 
-  const handleViewDetails = (scan: ScanRecord) => {
+  const handleViewDetails = (scan: ScanRow) => {
     setSelectedScan(scan);
     setDetailsOpen(true);
   };
@@ -264,6 +225,10 @@ const History = () => {
                         <Clock className="h-3 w-3" />
                         {new Date(scan.created_at).toLocaleString()}
                       </span>
+                      {scan.status === "failed" && scan.error_message && (
+                        <span className="text-destructive">{scan.error_message}</span>
+                      )}
+                      {scan.is_partial && <span className="text-warning">Incomplete scan</span>}
                     </div>
                   </div>
 

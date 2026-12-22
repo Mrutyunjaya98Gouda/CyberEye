@@ -1,15 +1,22 @@
-import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
+import { createClient } from "npm:@supabase/supabase-js@2.89.0";
+import { isSubdomainOf, isValidDomain, normaliseDomain } from "../_shared/addresses.ts";
+import { parseAnalysis, type AnalysisResult } from "../_shared/analysis.ts";
+import {
+  corsHeaders,
+  errorResponse,
+  json,
+  readJson,
+  RequestError,
+  requireUser,
+} from "../_shared/http.ts";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
+const HOURLY_LIMIT = 20;
 
-interface PredictRequest {
-  domain: string;
-  existingSubdomains?: string[];
-  type: "predict" | "analyze" | "recommend";
-}
+const client = createClient(
+  Deno.env.get("SUPABASE_URL")!,
+  Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+  { auth: { persistSession: false, autoRefreshToken: false } }
+);
 
 const AI_GATEWAY_URL = "https://api.openai.com/v1/chat/completions";
 
@@ -17,11 +24,12 @@ async function callAI(prompt: string, systemPrompt: string): Promise<string> {
   const apiKey = Deno.env.get("OPENAI_API_KEY");
 
   if (!apiKey) {
-    throw new Error("AI API key not configured");
+    throw new RequestError("The AI assistant is not set up on this server.", 503);
   }
 
   const response = await fetch(AI_GATEWAY_URL, {
     method: "POST",
+    signal: AbortSignal.timeout(45_000),
     headers: {
       "Content-Type": "application/json",
       Authorization: `Bearer ${apiKey}`,
@@ -38,9 +46,8 @@ async function callAI(prompt: string, systemPrompt: string): Promise<string> {
   });
 
   if (!response.ok) {
-    const error = await response.text();
-    console.error("AI API error:", error);
-    throw new Error(`AI API failed: ${response.status}`);
+    console.error("AI API error:", response.status, (await response.text()).slice(0, 500));
+    throw new RequestError("The AI service is unavailable. Please try again later.", 502);
   }
 
   const data = await response.json();
@@ -81,18 +88,11 @@ Output only the subdomain prefixes, one per line:`;
   const predictions = response
     .split("\n")
     .map((line) => line.trim().toLowerCase())
-    .filter((line) => line && !line.includes(" ") && line.length < 64)
+    .filter((line) => /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/.test(line))
     .filter((line) => !existing.some((e) => e.startsWith(line + ".")))
     .slice(0, 50);
 
   return predictions;
-}
-
-interface AnalysisResult {
-  riskLevel: string;
-  summary: string;
-  findings: { type: string; severity: string; description: string; subdomains: string[] }[];
-  recommendations: string[];
 }
 
 async function analyzeSubdomains(domain: string, subdomains: string[]): Promise<AnalysisResult> {
@@ -127,23 +127,7 @@ Provide a security analysis including:
 
   const response = await callAI(prompt, systemPrompt);
 
-  // Try to parse JSON response
-  try {
-    const jsonMatch = response.match(/\{[\s\S]*\}/);
-    if (jsonMatch) {
-      return JSON.parse(jsonMatch[0]);
-    }
-  } catch (e) {
-    console.error("Failed to parse AI response as JSON");
-  }
-
-  // Fallback response
-  return {
-    riskLevel: "medium",
-    summary: response.slice(0, 500),
-    findings: [],
-    recommendations: ["Review subdomain security posture manually"],
-  };
+  return parseAnalysis(response);
 }
 
 async function getRecommendations(domain: string, subdomains: string[]): Promise<string[]> {
@@ -167,62 +151,41 @@ Provide 5-10 specific, actionable security recommendations based on this attack 
     .slice(0, 10);
 }
 
-const handler = async (req: Request): Promise<Response> => {
-  console.log("AI predict function called");
-
-  if (req.method === "OPTIONS") {
-    return new Response(null, { headers: corsHeaders });
-  }
-
+Deno.serve(async (req: Request): Promise<Response> => {
+  if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
   try {
-    const { domain, existingSubdomains = [], type = "predict" }: PredictRequest = await req.json();
+    const userId = await requireUser(req, client);
+    const body = await readJson(req);
+    const domain = normaliseDomain(String(body.domain ?? ""));
+    const check = isValidDomain(domain);
+    if (!check.valid) throw new RequestError(check.error!, 400);
+    // Only real names of this domain reach the prompt, so it cannot carry other instructions.
+    const existing = (Array.isArray(body.existingSubdomains) ? body.existingSubdomains : [])
+      .filter((n): n is string => typeof n === "string")
+      .map(normaliseDomain)
+      .filter((n) => isSubdomainOf(n, domain) && isValidDomain(n).valid);
 
-    if (!domain) {
-      return new Response(JSON.stringify({ error: "Domain is required" }), {
-        status: 400,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+    const actions = {
+      predict: async () => ({ predictions: await predictSubdomains(domain, existing) }),
+      analyze: () => analyzeSubdomains(domain, existing),
+      recommend: async () => ({ recommendations: await getRecommendations(domain, existing) }),
+    };
+    const type = String(body.type ?? "predict");
+    if (!Object.hasOwn(actions, type)) {
+      throw new RequestError("Invalid type. Use 'predict', 'analyze' or 'recommend'.", 400);
     }
 
-    console.log(`Processing ${type} request for domain: ${domain}`);
-
-    let result: any;
-
-    switch (type) {
-      case "predict": {
-        const predictions = await predictSubdomains(domain, existingSubdomains);
-        result = { predictions, count: predictions.length };
-        break;
-      }
-
-      case "analyze": {
-        result = await analyzeSubdomains(domain, existingSubdomains);
-        break;
-      }
-
-      case "recommend": {
-        const recommendations = await getRecommendations(domain, existingSubdomains);
-        result = { recommendations };
-        break;
-      }
-
-      default:
-        return new Response(
-          JSON.stringify({ error: "Invalid type. Use 'predict', 'analyze', or 'recommend'" }),
-          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-        );
-    }
-
-    return new Response(JSON.stringify({ success: true, ...result }), {
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    const { data: allowed, error } = await client.rpc("consume_quota", {
+      p_user_id: userId,
+      p_kind: "ai",
+      p_limit: HOURLY_LIMIT,
+      p_window: "1 hour",
     });
-  } catch (error: any) {
-    console.error("Error in AI predict function:", error.message);
-    return new Response(JSON.stringify({ error: "AI prediction failed. Please try again." }), {
-      status: 500,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    if (error) throw new Error(`consume_quota: ${error.message}`);
+    if (!allowed) throw new RequestError("You have reached the hourly AI limit.", 429);
+
+    return json(await actions[type as keyof typeof actions]());
+  } catch (error) {
+    return errorResponse(error);
   }
-};
-
-serve(handler);
+});

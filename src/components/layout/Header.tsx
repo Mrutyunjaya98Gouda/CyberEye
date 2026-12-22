@@ -89,11 +89,6 @@ export function Header() {
               </button>
             </nav>
 
-            <div className="flex items-center gap-2 text-xs font-mono">
-              <div className="h-2 w-2 rounded-full bg-success animate-pulse" />
-              <span className="text-muted-foreground">Online</span>
-            </div>
-
             {user ? (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>

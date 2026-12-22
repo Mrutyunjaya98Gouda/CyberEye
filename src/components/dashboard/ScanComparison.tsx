@@ -17,23 +17,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { supabase } from "@/integrations/supabase/client";
-import { getLocalScans, getLocalSubdomains } from "@/lib/localScanStore";
+import { fetchScans, fetchSubdomains, type ScanRow } from "@/lib/scans";
 import { useAuth } from "@/hooks/useAuth";
 import { GitCompare, Plus, Minus, Equal, TrendingUp, TrendingDown, Loader2 } from "lucide-react";
 import { toast } from "sonner";
-
-interface ScanData {
-  id: string;
-  target_domain: string;
-  created_at: string;
-  total_subdomains: number;
-  active_subdomains: number;
-  anomalies: number;
-  cloud_assets: number;
-  takeover_vulnerable: number;
-  subdomains?: string[];
-}
 
 interface ComparisonResult {
   added: string[];
@@ -51,7 +38,7 @@ interface ComparisonResult {
 export function ScanComparison() {
   const { user } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
-  const [scans, setScans] = useState<ScanData[]>([]);
+  const [scans, setScans] = useState<ScanRow[]>([]);
   const [scan1, setScan1] = useState<string>("");
   const [scan2, setScan2] = useState<string>("");
   const [comparison, setComparison] = useState<ComparisonResult | null>(null);
@@ -59,39 +46,15 @@ export function ScanComparison() {
 
   useEffect(() => {
     if (isOpen && user) {
-      fetchScans();
+      loadScans();
     }
   }, [isOpen, user]);
 
-  const fetchScans = async () => {
-    const local = getLocalScans();
-    if (local && local.length > 0) {
-      setScans(local as any);
-    }
-
+  const loadScans = async () => {
     try {
-      const { data, error } = (await Promise.race([
-        supabase
-          .from("scans")
-          .select(
-            "id, target_domain, created_at, total_subdomains, active_subdomains, anomalies, cloud_assets, takeover_vulnerable"
-          )
-          .eq("status", "completed")
-          .order("created_at", { ascending: false })
-          .limit(20),
-        new Promise((_, reject) => setTimeout(() => reject(new Error("Timeout")), 800)),
-      ])) as any;
-
-      if (!error && data && data.length > 0) {
-        setScans(data);
-        return;
-      }
-    } catch {
-      // Supabase is offline; local scans are active
-    }
-
-    if (!local || local.length === 0) {
-      setScans([]);
+      setScans(await fetchScans({ completedOnly: true, limit: 20 }));
+    } catch (error) {
+      toast.error("Could not load your scans");
     }
   };
 
@@ -104,25 +67,7 @@ export function ScanComparison() {
     setIsLoading(true);
 
     try {
-      // Fetch subdomains for both scans
-      let s1: any[] = [];
-      let s2: any[] = [];
-      try {
-        const [{ data: subs1 }, { data: subs2 }] = (await Promise.race([
-          Promise.all([
-            supabase.from("subdomains").select("name").eq("scan_id", scan1),
-            supabase.from("subdomains").select("name").eq("scan_id", scan2),
-          ]),
-          new Promise((_, reject) => setTimeout(() => reject(new Error("Timeout")), 1500)),
-        ])) as any;
-        s1 = subs1 || [];
-        s2 = subs2 || [];
-      } catch (_e) {
-        void _e;
-      }
-
-      if (s1.length === 0) s1 = getLocalSubdomains(scan1);
-      if (s2.length === 0) s2 = getLocalSubdomains(scan2);
+      const [s1, s2] = await Promise.all([fetchSubdomains(scan1), fetchSubdomains(scan2)]);
 
       const names1 = new Set(s1.map((s) => s.name));
       const names2 = new Set(s2.map((s) => s.name));

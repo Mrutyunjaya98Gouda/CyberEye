@@ -36,7 +36,7 @@ const Auth = () => {
     } catch (error) {
       if (error instanceof z.ZodError) {
         const fieldErrors: { email?: string; password?: string } = {};
-        error.errors.forEach((err) => {
+        error.issues.forEach((err) => {
           if (err.path[0] === "email") fieldErrors.email = err.message;
           if (err.path[0] === "password") fieldErrors.password = err.message;
         });
@@ -71,7 +71,7 @@ const Auth = () => {
     if (!validateForm()) return;
 
     setLoading(true);
-    const { error } = await signUp(email, password);
+    const { error, needsConfirmation } = await signUp(email, password);
     setLoading(false);
 
     if (error) {
@@ -81,7 +81,11 @@ const Auth = () => {
         toast.error(error.message);
       }
     } else {
-      toast.success("Account created successfully! You can now sign in.");
+      toast.success(
+        needsConfirmation
+          ? "Check your email to confirm your account."
+          : "Account created. You are signed in."
+      );
     }
   };
 
