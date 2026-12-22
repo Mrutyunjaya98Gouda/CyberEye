@@ -22,7 +22,11 @@ WITH CHECK (
   AND status = 'pending'
   AND started_at IS NULL
   AND completed_at IS NULL
+  AND char_length(target_domain) <= 253
 );
+-- The policy cannot stop a client from filling in result columns, so do that here.
+REVOKE INSERT ON public.scans FROM PUBLIC, anon, authenticated;
+GRANT INSERT (user_id, target_domain, status, scan_options) ON public.scans TO authenticated;
 
 ALTER TABLE public.scans
   ADD COLUMN IF NOT EXISTS progress INTEGER NOT NULL DEFAULT 0

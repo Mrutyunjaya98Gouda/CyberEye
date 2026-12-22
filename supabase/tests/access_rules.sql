@@ -35,6 +35,10 @@ WITH d AS (DELETE FROM public.scans WHERE target_domain = 'b.example' RETURNING 
 SELECT pg_temp.fails_with($$INSERT INTO public.subdomains (scan_id, name) VALUES ('11111111-1111-1111-1111-111111111111', 'fake.a.example')$$, 'row-level security', 'A cannot invent a finding');
 SELECT pg_temp.fails_with($$INSERT INTO public.scans (user_id, target_domain) VALUES ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'x.example')$$, 'row-level security', 'A cannot create a scan for B');
 SELECT pg_temp.fails_with($$INSERT INTO public.scans (user_id, target_domain, status) VALUES ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'x.example', 'completed')$$, 'row-level security', 'A cannot create a completed scan');
+SELECT pg_temp.fails_with($$INSERT INTO public.scans (user_id, target_domain, takeover_vulnerable) VALUES ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'x.example', 9)$$, 'permission denied', 'A cannot fill in results on a new scan');
+SELECT pg_temp.fails_with($$INSERT INTO public.scans (user_id, target_domain) VALUES ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', repeat('x', 254))$$, 'row-level security', 'an oversized domain is refused');
+WITH i AS (INSERT INTO public.scans (user_id, target_domain, status, scan_options) VALUES ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'new.example', 'pending', '{"ctLogs": true}') RETURNING 1) SELECT pg_temp.check_that((SELECT count(*) = 1 FROM i), 'A can create a pending scan');
+DELETE FROM public.scans WHERE target_domain = 'new.example';
 SELECT pg_temp.fails_with($$SELECT public.claim_scan('11111111-1111-1111-1111-111111111111', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa')$$, 'permission denied', 'clients cannot call claim_scan');
 SELECT pg_temp.fails_with($$SELECT count(*) FROM public.usage_events$$, 'permission denied', 'clients cannot read usage');
 SELECT pg_temp.check_that(NOT public.cancel_scan('22222222-2222-2222-2222-222222222222'), 'A cannot stop B''s scan');
