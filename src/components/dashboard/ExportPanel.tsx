@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { csvCell, escapeMarkdown } from "@/lib/escape";
 import { Subdomain } from "@/types/subdomain";
 import { Download, FileJson, FileText, FileSpreadsheet, FileCode } from "lucide-react";
 import { toast } from "sonner";
@@ -37,30 +38,21 @@ export function ExportPanel({ subdomains, targetDomain }: ExportPanelProps) {
       "last_seen",
     ];
 
-    const escapeCSV = (value: string | null | undefined): string => {
-      if (value === null || value === undefined) return "";
-      const str = String(value);
-      if (str.includes(",") || str.includes('"') || str.includes("\n")) {
-        return `"${str.replace(/"/g, '""')}"`;
-      }
-      return str;
-    };
-
     const rows = subdomains.map((sub) => [
-      escapeCSV(sub.name),
-      escapeCSV(sub.status),
-      escapeCSV(sub.ipAddresses.join(";")),
+      csvCell(sub.name),
+      csvCell(sub.status),
+      csvCell(sub.ipAddresses.join(";")),
       sub.httpStatus || "",
       sub.httpsStatus || "",
       sub.riskScore,
-      escapeCSV(sub.cloudProvider),
+      csvCell(sub.cloudProvider),
       sub.isAnomaly,
-      escapeCSV(sub.anomalyReason),
+      csvCell(sub.anomalyReason),
       sub.takeoverVulnerable,
-      escapeCSV(sub.takeoverType),
-      escapeCSV(sub.technologies.join(";")),
-      escapeCSV(sub.server),
-      escapeCSV(sub.cnameRecord),
+      csvCell(sub.takeoverType),
+      csvCell(sub.technologies.join(";")),
+      csvCell(sub.server),
+      csvCell(sub.cnameRecord),
       sub.waybackUrls?.length || 0,
       sub.firstSeen,
       sub.lastSeen,
@@ -121,10 +113,10 @@ export function ExportPanel({ subdomains, targetDomain }: ExportPanelProps) {
         md += `- **Risk Score:** ${sub.riskScore}/100\n`;
         md += `- **Status:** ${sub.status}\n`;
         if (sub.takeoverVulnerable) md += `- **🚨 Takeover Vulnerable:** ${sub.takeoverType}\n`;
-        if (sub.isAnomaly) md += `- **⚡ Anomaly:** ${sub.anomalyReason}\n`;
+        if (sub.isAnomaly) md += `- **⚡ Anomaly:** ${escapeMarkdown(sub.anomalyReason ?? "")}\n`;
         if (sub.cloudProvider) md += `- **Cloud Provider:** ${sub.cloudProvider}\n`;
         if (sub.technologies.length > 0)
-          md += `- **Technologies:** ${sub.technologies.join(", ")}\n`;
+          md += `- **Technologies:** ${escapeMarkdown(sub.technologies.join(", "))}\n`;
         md += `\n`;
       }
     }
@@ -136,7 +128,7 @@ export function ExportPanel({ subdomains, targetDomain }: ExportPanelProps) {
       md += `| Subdomain | Type | CNAME | Status |\n`;
       md += `|-----------|------|-------|--------|\n`;
       for (const sub of takeoverSubs) {
-        md += `| ${sub.name} | ${sub.takeoverType || "Unknown"} | ${sub.cnameRecord || "N/A"} | ${sub.status} |\n`;
+        md += `| ${sub.name} | ${sub.takeoverType || "Unknown"} | ${escapeMarkdown(sub.cnameRecord || "N/A")} | ${sub.status} |\n`;
       }
       md += `\n`;
     }
@@ -164,9 +156,9 @@ export function ExportPanel({ subdomains, targetDomain }: ExportPanelProps) {
     md += `## All Subdomains\n\n`;
     md += `| Subdomain | Status | Risk | Technologies | Cloud |\n`;
     md += `|-----------|--------|------|--------------|-------|\n`;
-    for (const sub of subdomains.sort((a, b) => b.riskScore - a.riskScore)) {
+    for (const sub of [...subdomains].sort((a, b) => b.riskScore - a.riskScore)) {
       const riskEmoji = sub.riskScore >= 70 ? "🔴" : sub.riskScore >= 40 ? "🟡" : "🟢";
-      md += `| ${sub.name} | ${sub.status} | ${riskEmoji} ${sub.riskScore} | ${sub.technologies.slice(0, 3).join(", ")} | ${sub.cloudProvider || "-"} |\n`;
+      md += `| ${sub.name} | ${sub.status} | ${riskEmoji} ${sub.riskScore} | ${escapeMarkdown(sub.technologies.slice(0, 3).join(", "))} | ${sub.cloudProvider || "-"} |\n`;
     }
     md += `\n`;
 
