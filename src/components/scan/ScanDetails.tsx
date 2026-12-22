@@ -10,14 +10,12 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { supabase } from "@/integrations/supabase/client";
-import { getLocalSubdomains } from "@/lib/localScanStore";
-import { toast } from "sonner";
+import { fetchSubdomains, type ScanRow } from "@/lib/scans";
 import { Loader2, Globe, Shield, Activity, AlertTriangle, Cloud } from "lucide-react";
 import { Subdomain } from "@/types/subdomain";
 
 interface ScanDetailsProps {
-  scan: any | null;
+  scan: ScanRow | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
@@ -26,70 +24,22 @@ export const ScanDetails = ({ scan, open, onOpenChange }: ScanDetailsProps) => {
   const [subdomains, setSubdomains] = useState<Subdomain[]>([]);
   const [loading, setLoading] = useState(false);
 
+  const [error, setError] = useState<string | null>(null);
+
   useEffect(() => {
-    if (scan && open) {
-      fetchSubdomains(scan.id);
-    }
-  }, [scan, open]);
-
-  const fetchSubdomains = async (scanId: string) => {
-    // Fast instant local load
-    const local = getLocalSubdomains(scanId);
-    if (local && local.length > 0) {
-      setSubdomains(local);
-      setLoading(false);
-      return;
-    }
-
+    if (!scan || !open) return;
+    let current = true;
     setLoading(true);
-    try {
-      const { data, error } = (await Promise.race([
-        supabase
-          .from("subdomains")
-          .select("*")
-          .eq("scan_id", scanId)
-          .order("risk_score", { ascending: false }),
-        new Promise((_, reject) => setTimeout(() => reject(new Error("Timeout")), 800)),
-      ])) as any;
-
-      if (error) throw error;
-
-      if (data && data.length > 0) {
-        const mappedSubdomains: Subdomain[] = data.map((sub: any) => ({
-          id: sub.id,
-          name: sub.name,
-          status: sub.status,
-          ipAddresses: sub.ip_addresses || [],
-          httpStatus: sub.http_status,
-          httpsStatus: sub.https_status,
-          technologies: sub.technologies || [],
-          server: sub.server,
-          cloudProvider: sub.cloud_provider,
-          riskScore: sub.risk_score || 0,
-          isAnomaly: sub.is_anomaly || false,
-          anomalyReason: sub.anomaly_reason,
-          takeoverVulnerable: sub.takeover_vulnerable || false,
-          takeoverType: sub.takeover_type,
-          cnameRecord: sub.cname_record,
-          dnsRecords: sub.dns_records || {},
-          firstSeen: sub.first_seen,
-          lastSeen: sub.last_seen,
-          waybackUrls: sub.wayback_urls || [],
-          ports: sub.ports || [],
-        }));
-
-        setSubdomains(mappedSubdomains);
-        return;
-      }
-    } catch (error) {
-      console.warn("Could not fetch remote subdomains:", error);
-    } finally {
-      setLoading(false);
-    }
-
-    const fallback = getLocalSubdomains(scanId);
-    setSubdomains(fallback || []);
-  };
+    setError(null);
+    setSubdomains([]);
+    fetchSubdomains(scan.id)
+      .then((rows) => current && setSubdomains(rows))
+      .catch((e: Error) => current && setError(e.message))
+      .finally(() => current && setLoading(false));
+    return () => {
+      current = false;
+    };
+  }, [scan, open]);
 
   const getRiskColor = (score: number) => {
     if (score >= 80) return "text-destructive";
@@ -125,6 +75,11 @@ export const ScanDetails = ({ scan, open, onOpenChange }: ScanDetailsProps) => {
           </div>
         </DialogHeader>
 
+        {(error || scan?.error_message) && (
+          <p role="alert" className="px-6 pt-4 text-sm text-warning">
+            {error ? `Could not load the results: ${error}` : scan?.error_message}
+          </p>
+        )}
         {loading ? (
           <div className="flex items-center justify-center py-20">
             <Loader2 className="h-8 w-8 animate-spin text-primary" />

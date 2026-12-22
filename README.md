@@ -1,191 +1,70 @@
-# Subdomain Sentinel (CyberEye)
+# CyberEye
 
-**Advanced Attack Surface Intelligence Platform**
+CyberEye finds the public subdomains of a domain and checks what each one exposes. It is a React app with a Supabase backend.
 
-A production-grade subdomain reconnaissance platform for security professionals. Enumerate, analyze, and monitor attack surfaces with advanced intelligence.
+**Scan only domains that you own or have written permission to test.** A scan sends DNS and web requests to the target. Unauthorised scanning may be illegal where you live.
 
----
+## What it does
 
-## Features
+| Feature             | How it works                                                                                                                 |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Subdomain discovery | Certificate Transparency logs (crt.sh), a list of about 280 common names, and variations of nine base names                  |
+| Wildcard DNS        | Detected first, so guessed names that match a wildcard are not reported                                                      |
+| Web check           | One HTTPS request per name, or HTTP if HTTPS fails, following up to three redirects                                          |
+| Technology hints    | Response headers and cookies                                                                                                 |
+| Takeover risk       | Reported only if a CNAME points to a known service **and** that service says the name is unclaimed                           |
+| Risk score          | A fixed formula in [`detection.ts`](supabase/functions/_shared/detection.ts). It sets a review order and is not a CVSS score |
+| Reports             | Table, graph, JSON, CSV, Markdown, PDF, and comparison of two scans                                                          |
+| AI suggestions      | Optional. Needs an OpenAI key on the server. Suggestions are guesses and are labelled that way                               |
 
-- 🎯 **Subdomain Enumeration**: Comprehensive subdomain discovery
-- 📊 **Real-time Analytics**: Live statistics and progress tracking
-- 🔍 **Anomaly Detection**: Identify suspicious patterns
-- ☁️ **Cloud Asset Tracking**: AWS, Azure, and GCP detection
-- 🛡️ **Takeover Detection**: Identify vulnerable subdomains
-- 📈 **Multiple Views**: Table, Graph, and JSON visualization
-- 🤖 **AI Assistant**: Intelligent analysis and insights
-- 📄 **Report Generation**: Professional PDF reports
-- 💾 **Scan History**: Save and compare scans
-- 🔐 **Authentication**: Secure user accounts with Supabase
+It does **not** scan ports, contact IPv6 addresses, test for vulnerabilities, or run on a schedule.
 
----
+If the backend is unavailable, the app shows an error. It never shows sample data. A scan that reaches its time limit is marked as incomplete.
 
-## Technology Stack
+## Security model
 
-- **Frontend**: React 18.3 + TypeScript 5.8
-- **Build Tool**: Vite 5.4
-- **UI Framework**: Tailwind CSS + shadcn-ui
-- **Backend**: Supabase (PostgreSQL + Auth)
-- **State Management**: TanStack Query
-- **Visualization**: D3.js + Recharts
+- Row level security limits every user to their own scans. Users cannot write results.
+- The scan function checks the user's token, and then `claim_scan()` checks ownership, allows one running scan per user, and limits each user to 10 scans an hour.
+- The function connects only to an address it has already checked. It refuses private and reserved addresses, and repeats the check at every redirect.
+- The domain comes from the database, not from the request.
 
----
+**Known limits:** CyberEye does not yet ask for proof that you own a domain. Anyone who can sign up can scan, so restrict sign-ups on a public deployment.
 
-## Installation
+## Run it
 
-### Prerequisites
-
-- Node.js 18+ and npm
-- [Install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating) (recommended)
-
-### Setup
+You need Node.js 20.19 or later and a [Supabase](https://supabase.com) project.
 
 ```bash
-# Clone the repository
-git clone <your-repository-url>
-
-# Navigate to the project directory
-cd subdomain-sentinel-main
-
-# Install dependencies
-npm install
-
-# Configure environment variables
-# Copy .env.example to .env and update with your Supabase credentials
-cp .env.example .env
-
-# Start the development server
-npm run dev
+npm ci
+cp .env.example .env    # add your project URL and publishable key
+npx supabase link
+npx supabase db push
+npx supabase functions deploy subdomain-scan ai-predict
+npm run dev             # http://localhost:8080
 ```
 
-The application will be available at `http://localhost:8080/`
+For AI suggestions: `npx supabase secrets set OPENAI_API_KEY=...`
 
----
+**Upgrading from 2.0?** Run `db push` before you deploy the functions. Version 2.0 had two policies that let anyone read and change every scan, and this update removes them. It also stored passwords from its offline accounts in the browser as plain text. The app deletes them on its next start, but anyone who reused such a password should change it.
 
-## Available Scripts
+## Tests
 
 ```bash
-# Start development server
-npm run dev
-
-# Build for production
-npm run build
-
-# Build for development
-npm run build:dev
-
-# Preview production build
-npm run preview
-
-# Run linter
-npm run lint
+npm test                  # user interface
+npm run test:functions    # scan engine and request handling (needs Deno 2)
+npm run test:database     # access rules on a real PostgreSQL server (uses PG* variables)
 ```
 
----
-
-## Environment Variables
-
-Create a `.env` file in the project root with the following variables:
-
-```env
-VITE_SUPABASE_PROJECT_ID=your_project_id
-VITE_SUPABASE_URL=your_supabase_url
-VITE_SUPABASE_PUBLISHABLE_KEY=your_publishable_key
-```
-
----
-
-## Project Structure
+## Layout
 
 ```
-subdomain-sentinel-main/
-├── src/
-│   ├── pages/           # Application pages
-│   ├── components/      # Reusable React components
-│   ├── hooks/           # Custom React hooks
-│   ├── integrations/    # Supabase integration
-│   ├── lib/             # Utility libraries
-│   └── types/           # TypeScript type definitions
-├── public/              # Static assets
-├── supabase/            # Supabase functions and configuration
-└── dist/                # Production build output
+src/                            React app
+supabase/functions/_shared/     Scan engine: addresses, DNS and HTTP, detection
+supabase/functions/*/           Request handlers
+supabase/migrations/            Tables, access rules, quotas
+supabase/tests/                 Access rule tests
 ```
-
----
-
-## Usage
-
-1. **Start a Scan**: Enter a target domain in the scan input
-2. **View Results**: Analyze discovered subdomains in table, graph, or JSON format
-3. **Filter Data**: Use advanced filters to find specific subdomains
-4. **Export**: Download results in various formats
-5. **Generate Reports**: Create professional PDF reports
-6. **Compare Scans**: Track changes over time
-
----
-
-## Deployment
-
-### Docker Deployment (Recommended)
-
-This project includes a Dockerfile and Nginx configuration for production-grade deployment.
-
-1. **Build the Image**
-   ```bash
-   docker build -t cybereye .
-   ```
-
-2. **Run the Container**
-   ```bash
-   docker run -p 8080:80 cybereye
-   ```
-   Access the application at `http://localhost:8080`.
-
-### Static Hosting
-
-Build the project for production:
-
-```bash
-npm run build
-```
-
-The optimized build will be in the `dist/` directory, ready to deploy to:
-- **Vercel**: `vercel deploy`
-- **Netlify**: Deploy the `dist` folder
-- **GitHub Pages**: Push `dist` to `gh-pages` branch
-
-### CI/CD Pipeline
-
-This project uses GitHub Actions for continuous integration:
-- **Build Verification**: Automatically builds the Docker image on push.
-- **Tests**: Runs unit and E2E accuracy tests.
-- **Security**: Performs code scanning via OpenSSF Scorecard.
-
----
-
-## Contributing
-
-Contributions are welcome! Please follow these steps:
-
-1. Fork the repository
-2. Create a feature branch: `git checkout -b feature/your-feature`
-3. Commit your changes: `git commit -m 'Add some feature'`
-4. Push to the branch: `git push origin feature/your-feature`
-5. Submit a pull request
-
----
 
 ## License
 
-This project is licensed under the MIT License.
-
----
-
-## Support
-
-For issues, questions, or feature requests, please open an issue on GitHub.
-
----
-
-**CyberEye v2.0.0** - © 2026 Advanced Attack Surface Intelligence
+MIT

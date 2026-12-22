@@ -1,4 +1,8 @@
 project_id = "vjcigwowqykzsrpxlndu"
 
+# The platform checks the token here, and each function then looks up the user.
 [functions.subdomain-scan]
-verify_jwt = false
+verify_jwt = true
+
+[functions.ai-predict]
+verify_jwt = true

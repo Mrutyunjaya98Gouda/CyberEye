@@ -5,7 +5,6 @@ dist
 .vscode
 .idea
 Dockerfile
-nginx.conf
 README.md
 coverage
 npm-debug.log

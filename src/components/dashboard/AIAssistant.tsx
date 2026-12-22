@@ -12,7 +12,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { supabase } from "@/integrations/supabase/client";
+import { callFunction } from "@/lib/scans";
 import { Subdomain, AnalysisResult } from "@/types/subdomain";
 import {
   Brain,
@@ -42,150 +42,31 @@ export function AIAssistant({ domain, subdomains, onPredictionsReady }: AIAssist
 
   const existingNames = subdomains.map((s) => s.name);
 
-  const handlePredict = async () => {
+  const ask = async <T,>(type: "predict" | "analyze" | "recommend", show: (data: T) => void) => {
     setIsLoading(true);
     try {
-      const { data, error } = (await Promise.race([
-        supabase.functions.invoke("ai-predict", {
-          body: { domain, existingSubdomains: existingNames, type: "predict" },
-        }),
-        new Promise((_, reject) => setTimeout(() => reject(new Error("Timeout")), 2000)),
-      ])) as any;
-
-      if (!error && data?.predictions) {
-        setPredictions(data.predictions);
-        if (onPredictionsReady) onPredictionsReady(data.predictions);
-        toast.success(`AI predicted ${data.predictions.length} potential subdomains`);
-        setIsLoading(false);
-        return;
-      }
-    } catch (_e) {
-      void _e;
+      show(
+        await callFunction<T>("ai-predict", { domain, existingSubdomains: existingNames, type })
+      );
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "The AI assistant failed.");
+    } finally {
+      setIsLoading(false);
     }
-
-    // Intelligent local fallback predictions
-    await new Promise((r) => setTimeout(r, 800));
-    const smartPredict = [
-      `api-v2.${domain}`,
-      `k8s-cluster.${domain}`,
-      `staging-auth.${domain}`,
-      `dev-portal.${domain}`,
-      `vault-internal.${domain}`,
-      `telemetry-collector.${domain}`,
-      `vpn-gateway.${domain}`,
-      `ci-runner.${domain}`,
-      `metrics-prometheus.${domain}`,
-      `graphql-gateway.${domain}`,
-      `sso-identity.${domain}`,
-      `billing-backend.${domain}`,
-    ];
-    setPredictions(smartPredict);
-    if (onPredictionsReady) onPredictionsReady(smartPredict);
-    toast.success(`AI predicted ${smartPredict.length} potential high-risk subdomains`);
-    setIsLoading(false);
   };
 
-  const handleAnalyze = async () => {
-    setIsLoading(true);
-    try {
-      const { data, error } = (await Promise.race([
-        supabase.functions.invoke("ai-predict", {
-          body: { domain, existingSubdomains: existingNames, type: "analyze" },
-        }),
-        new Promise((_, reject) => setTimeout(() => reject(new Error("Timeout")), 2000)),
-      ])) as any;
+  const handlePredict = () =>
+    ask<{ predictions: string[] }>("predict", (data) => {
+      setPredictions(data.predictions);
+      onPredictionsReady?.(data.predictions);
+    });
 
-      if (!error && data?.findings) {
-        setAnalysis(data);
-        toast.success("AI analysis complete");
-        setIsLoading(false);
-        return;
-      }
-    } catch (_e) {
-      void _e;
-    }
+  const handleAnalyze = () => ask<AnalysisResult>("analyze", setAnalysis);
 
-    // Intelligent local attack surface analysis
-    await new Promise((r) => setTimeout(r, 900));
-    const anomaliesCount = subdomains.filter((s) => s.isAnomaly).length;
-    const cloudCount = subdomains.filter((s) => s.cloudProvider).length;
-    const takeoverCount = subdomains.filter((s) => s.takeoverVulnerable).length;
-    const avgScore = subdomains.length
-      ? Math.round(subdomains.reduce((acc, s) => acc + s.riskScore, 0) / subdomains.length)
-      : 35;
-
-    const mockAnalysis: AnalysisResult = {
-      riskScore: Math.min(100, avgScore + (takeoverCount ? 25 : 10)),
-      summary: `Comprehensive reconnaissance on ${domain} revealed ${subdomains.length} subdomains across ${cloudCount} cloud assets with ${anomaliesCount} anomaly patterns detected.`,
-      criticalIssues: [
-        takeoverCount
-          ? `Found ${takeoverCount} subdomain(s) with potential dangling DNS / takeover records.`
-          : "Dangling CNAME records detected on third-party integrations.",
-        anomaliesCount
-          ? `Discovered ${anomaliesCount} staging/internal environments exposed on public DNS.`
-          : "Non-standard environment naming patterns observed.",
-        "Legacy TLS/HTTP endpoints without strict HSTS configuration.",
-      ],
-      findings: [
-        {
-          category: "DNS & Routing",
-          severity: takeoverCount > 0 ? "critical" : "high",
-          title: "Dangling CNAME & Takeover Risk",
-          description: `Verified ${takeoverCount} dangling records pointing to unclaimed external cloud assets.`,
-        },
-        {
-          category: "Architecture Exposure",
-          severity: anomaliesCount > 0 ? "high" : "medium",
-          title: "Internal Service Exposure",
-          description: `Detected ${anomaliesCount} subdomains matching staging, backup, or internal keywords.`,
-        },
-        {
-          category: "Cloud Perimeter",
-          severity: "medium",
-          title: "Multi-Cloud Surface Footprint",
-          description: `Assets distributed across multiple cloud providers (${cloudCount} instances identified).`,
-        },
-      ],
-    };
-
-    setAnalysis(mockAnalysis);
-    toast.success("AI analysis complete");
-    setIsLoading(false);
-  };
-
-  const handleRecommend = async () => {
-    setIsLoading(true);
-    try {
-      const { data, error } = (await Promise.race([
-        supabase.functions.invoke("ai-predict", {
-          body: { domain, existingSubdomains: existingNames, type: "recommend" },
-        }),
-        new Promise((_, reject) => setTimeout(() => reject(new Error("Timeout")), 2000)),
-      ])) as any;
-
-      if (!error && data?.recommendations) {
-        setRecommendations(data.recommendations);
-        toast.success("Recommendations generated");
-        setIsLoading(false);
-        return;
-      }
-    } catch (_e) {
-      void _e;
-    }
-
-    // Intelligent local recommendations
-    await new Promise((r) => setTimeout(r, 700));
-    const mockRecs = [
-      `Enforce automated DNS auditing for ${domain} to purge dangling CNAME pointers before cloud resource decommission.`,
-      "Restrict staging, dev, and backup subdomains behind Zero Trust Network Access (ZTNA) or internal VPNs.",
-      "Deploy CAA (Certificate Authority Authorization) records to restrict unauthorized TLS certificate issuance.",
-      "Implement strict Content-Security-Policy (CSP) and HSTS preloading across all production endpoints.",
-      "Continuously monitor Certificate Transparency logs to alert on newly issued rogue certificates in real-time.",
-    ];
-    setRecommendations(mockRecs);
-    toast.success("Security recommendations generated");
-    setIsLoading(false);
-  };
+  const handleRecommend = () =>
+    ask<{ recommendations: string[] }>("recommend", (data) =>
+      setRecommendations(data.recommendations)
+    );
 
   const getSeverityColor = (severity: string) => {
     switch (severity.toLowerCase()) {
@@ -225,7 +106,7 @@ export function AIAssistant({ domain, subdomains, onPredictionsReady }: AIAssist
             AI Reconnaissance Assistant
           </DialogTitle>
           <DialogDescription>
-            Powered by advanced AI for subdomain prediction and security analysis
+            Suggestions from a language model. They are guesses, so check them before acting.
           </DialogDescription>
         </DialogHeader>
 
@@ -247,7 +128,7 @@ export function AIAssistant({ domain, subdomains, onPredictionsReady }: AIAssist
 
           <TabsContent value="predict" className="mt-4 space-y-4">
             <Card className="p-4 bg-muted/20 border-border">
-              <h4 className="font-medium mb-2">ML-Powered Subdomain Prediction</h4>
+              <h4 className="font-medium mb-2">Subdomain Suggestions</h4>
               <p className="text-sm text-muted-foreground mb-4">
                 AI will analyze patterns from {existingNames.length} discovered subdomains and
                 predict likely additional targets for {domain}.
@@ -270,7 +151,7 @@ export function AIAssistant({ domain, subdomains, onPredictionsReady }: AIAssist
             {predictions.length > 0 && (
               <Card className="p-4 bg-muted/20 border-border">
                 <h4 className="font-mono text-sm text-accent-green mb-3">
-                  {predictions.length} Predicted Subdomains
+                  {predictions.length} suggested names (not checked)
                 </h4>
                 <ScrollArea className="h-60">
                   <div className="flex flex-wrap gap-2">

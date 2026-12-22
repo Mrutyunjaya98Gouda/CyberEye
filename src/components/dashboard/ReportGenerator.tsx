@@ -9,6 +9,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { escapeHtml } from "@/lib/escape";
 import { Subdomain, ScanResult } from "@/types/subdomain";
 import { FileText, Download, Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -281,7 +282,7 @@ export function ReportGenerator({ scanResult, subdomains }: ReportGeneratorProps
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>CyberEye Report - ${scanResult.targetDomain}</title>
+  <title>CyberEye Report - ${escapeHtml(scanResult.targetDomain)}</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #0a0a0a; color: #e0e0e0; }
@@ -316,7 +317,7 @@ export function ReportGenerator({ scanResult, subdomains }: ReportGeneratorProps
   
   <div class="container">
     <div class="card">
-      <h2>Target: ${scanResult.targetDomain}</h2>
+      <h2>Target: ${escapeHtml(scanResult.targetDomain)}</h2>
       <p>Generated: ${new Date().toLocaleString()}</p>
     </div>
 
@@ -363,11 +364,11 @@ export function ReportGenerator({ scanResult, subdomains }: ReportGeneratorProps
             .map(
               (sub) => `
             <tr>
-              <td>${sub.name}</td>
+              <td>${escapeHtml(sub.name)}</td>
               <td><span class="badge ${sub.isAnomaly ? "badge-anomaly" : sub.status === "active" ? "badge-active" : "badge-inactive"}">${sub.isAnomaly ? "Anomaly" : sub.status}</span></td>
               <td class="${sub.riskScore > 50 ? "risk-high" : sub.riskScore > 25 ? "risk-medium" : "risk-low"}">${sub.riskScore}</td>
-              <td>${sub.cloudProvider || "-"}</td>
-              <td>${sub.technologies.slice(0, 3).join(", ") || "-"}</td>
+              <td>${escapeHtml(sub.cloudProvider || "-")}</td>
+              <td>${escapeHtml(sub.technologies.slice(0, 3).join(", ") || "-")}</td>
             </tr>
           `
             )

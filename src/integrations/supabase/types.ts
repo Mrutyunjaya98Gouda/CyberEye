@@ -24,6 +24,10 @@ export type Database = {
           total_subdomains: number | null;
           updated_at: string;
           user_id: string | null;
+          error_message: string | null;
+          is_partial: boolean;
+          progress: number;
+          stage: string | null;
         };
         Insert: {
           active_subdomains?: number | null;
@@ -40,6 +44,10 @@ export type Database = {
           total_subdomains?: number | null;
           updated_at?: string;
           user_id?: string | null;
+          error_message?: string | null;
+          is_partial?: boolean;
+          progress?: number;
+          stage?: string | null;
         };
         Update: {
           active_subdomains?: number | null;
@@ -56,6 +64,10 @@ export type Database = {
           total_subdomains?: number | null;
           updated_at?: string;
           user_id?: string | null;
+          error_message?: string | null;
+          is_partial?: boolean;
+          progress?: number;
+          stage?: string | null;
         };
         Relationships: [];
       };
@@ -147,7 +159,7 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
-      [_ in never]: never;
+      cancel_scan: { Args: { p_scan_id: string }; Returns: boolean };
     };
     Enums: {
       scan_status: "pending" | "running" | "completed" | "failed";
