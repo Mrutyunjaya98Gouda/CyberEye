@@ -5,6 +5,10 @@ updates:
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 10
+    groups:
+      # These share internal packages, so updating one alone installs two copies.
+      radix:
+        patterns: ["@radix-ui/*"]
     labels:
       - "dependencies"
     commit-message:
