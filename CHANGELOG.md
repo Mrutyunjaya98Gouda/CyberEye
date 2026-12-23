@@ -16,6 +16,7 @@
 - A queue in the database. A scan survives a stopped worker and is tried three times.
 - Limits: three waiting scans for each user, and ten scans an hour for each user and each domain.
 - Data retention, account deletion and usage records.
+- Changing a password, which needs the old one, and a way back in after forgetting it.
 - A status page and a health address.
 - Takeover checks for about 65 services instead of 10, for aliases that lead to nothing, and for domains that are not registered. Each finding shows its evidence.
 - Cert Spotter as a second certificate log.
@@ -31,6 +32,7 @@
 
 ### Fixed
 
+- A character that Postgres cannot store, sent by a scanned server, could cost the whole result.
 - One broken international name in a certificate could end a whole scan.
 - The graph started more and more timers while it was open.
 - Text in the brand colour was too dark to read.
