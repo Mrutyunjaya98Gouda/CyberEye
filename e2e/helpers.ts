@@ -151,9 +151,12 @@ export async function accessible(page: Page) {
     await page.setViewportSize({ width, height: 800 });
     expect.soft(await page.evaluate(sideways), `${page.url()} at ${width} pixels`).toEqual([]);
   }
+  // A message that fades out during the check would be measured half transparent.
+  await page.emulateMedia({ reducedMotion: "reduce" });
   const { violations } = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
     .analyze();
+  await page.emulateMedia({ reducedMotion: null });
   // Soft: the test fails, but only after it has reported the faults of every page.
   expect
     .soft(
