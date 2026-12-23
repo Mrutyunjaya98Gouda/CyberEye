@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Builds the files of a release into release/: the website, the server part, a list of
+# all packages (SBOM) and checksums. The same commit always gives the same bytes.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+VERSION="$(node -p 'require("./package.json").version')"
+if [[ "${GITHUB_REF_TYPE:-}" == tag && "$GITHUB_REF_NAME" != "v$VERSION" ]]; then
+  echo "The tag $GITHUB_REF_NAME does not match version $VERSION in package.json." >&2
+  exit 1
+fi
+if ! grep -q "VERSION = \"$VERSION\"" supabase/functions/health/*.ts; then
+  echo "The health function reports another version than package.json." >&2
+  exit 1
+fi
+npm ci --ignore-scripts --no-audit --no-fund
+npm run build
+rm -rf release
+mkdir release
+pack() { # archive, folder, contents...
+  local archive="$1" folder="$2"
+  shift 2
+  tar --sort=name --mtime="@$(git log -1 --format=%ct)" --owner=0 --group=0 --numeric-owner --mode=go+rX,go-w \
+    -C "$folder" -cf - "$@" | gzip -n > "release/$archive"
+}
+pack "cybereye-site-$VERSION.tar.gz" . dist deploy
+git archive --format=tar --prefix="cybereye-server-$VERSION/" HEAD supabase docs LICENSE README.md CHANGELOG.md |
+  gzip -n > "release/cybereye-server-$VERSION.tar.gz"
+npm sbom --omit=dev --sbom-format=cyclonedx > "release/cybereye-site-$VERSION.cdx.json"
+cp supabase/functions/deno.lock "release/cybereye-server-$VERSION.deno.lock"
+(cd release && sha256sum -- * > SHA256SUMS && cat SHA256SUMS)

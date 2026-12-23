@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { reason } from "../_shared/log.ts";
 import {
   isPublicIPv4,
   isSubdomainOf,
@@ -180,4 +181,9 @@ Deno.test("an AI answer without a real rating is refused, not filled in", () => 
   for (const bad of ["I cannot help", "{}", '{"riskLevel":"spicy","summary":"x","findings":[]}']) {
     assert.throws(() => parseAnalysis(bad), /unusable answer/);
   }
+});
+
+Deno.test("errors of any kind become text for the log", () => {
+  assert.equal(reason(new Error("no route")), "no route");
+  assert.equal(reason("plain text"), "plain text");
 });

@@ -2,6 +2,6 @@
   "nodeModulesDir": "none",
   "tasks": {
     "check": "deno check --frozen */index.ts tests/*.ts",
-    "test": "deno test --frozen --allow-net=127.0.0.1 --allow-env --coverage=coverage --quiet tests"
+    "test": "rm -rf coverage && deno test --frozen --allow-net=127.0.0.1 --allow-env --coverage=coverage --quiet tests && deno run --allow-run --allow-read --allow-env --allow-write coverage.ts"
   }
 }

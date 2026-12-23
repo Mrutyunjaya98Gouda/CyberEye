@@ -3,8 +3,8 @@ import { isMissing, readDnsReply } from "../_shared/net.ts";
 import { runScan } from "../_shared/scan.ts";
 import { detectTakeover } from "../_shared/takeover.ts";
 
-const alias = (...hops: string[]) => ({ chain: hops, dangling: false });
-const nowhere = (...hops: string[]) => ({ chain: hops, dangling: true });
+const alias = (...hops: string[]) => ({ chain: hops, dangling: false, ips: [] as string[] });
+const nowhere = (...hops: string[]) => ({ chain: hops, dangling: true, ips: [] as string[] });
 const page = (body: string, headers: Record<string, string> = {}) => ({
   body,
   headers: new Headers(headers),
@@ -31,6 +31,19 @@ Deno.test("an unclaimed page is a risk only behind an alias to that service", ()
     });
   }
   assert.equal(detectTakeover(alias("me.github.io"), null).vulnerable, false);
+});
+
+Deno.test("a bare domain can lead to a service by address", () => {
+  const at = (ip: string) => ({ chain: [], dangling: false, ips: [ip] });
+  const hit = detectTakeover(at("185.199.108.153"), page(GITHUB));
+  assert.equal(hit.service, "GitHub Pages");
+  assert.match(hit.evidence!, /address 185\.199\.108\.153 belongs to the service/);
+  assert.equal(detectTakeover(at("8.8.8.8"), page(GITHUB)).vulnerable, false);
+});
+
+Deno.test("customers of some services use the name of the service itself", () => {
+  const dns = alias("hatenablog.com");
+  assert.equal(detectTakeover(dns, page("404 Blog is not found")).service, "Hatena Blog");
 });
 
 Deno.test("every alias on the way counts, not only the first", () => {

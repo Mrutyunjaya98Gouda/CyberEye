@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Starts or stops everything that the end-to-end tests need, on this computer:
 # a local Supabase, the functions in Supabase's own runtime, the web container,
-# and the lab that stands in for the internet. Needs Docker, openssl and npx.
+# and the lab that stands in for the internet. Needs Docker, openssl, psql and "npm ci --prefix tools".
 #
 #   e2e/stack.sh up      starts it and writes e2e/.output/env.json
 #   e2e/stack.sh down    stops it and deletes its data
@@ -9,7 +9,7 @@
 # WEB_IMAGE uses an image that exists already instead of building one.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-SUPABASE="${SUPABASE:-npx --yes supabase@3.8.0}"
+SUPABASE="${SUPABASE:-tools/node_modules/.bin/supabase}"
 export SUPABASE_TELEMETRY_DISABLED=1
 OUT="$PWD/e2e/.output"
 RUNTIME=supabase_edge_runtime_cybereye   # the name that the local gateway expects

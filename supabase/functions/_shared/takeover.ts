@@ -9,8 +9,10 @@ import type { DnsResult } from "./net.ts";
 
 interface Service {
   name: string;
-  /** The alias must end with one of these names. */
+  /** The alias must be, or be below, one of these names. */
   aliases: string[];
+  /** Or the name has one of these addresses, which belong to the service. */
+  addresses?: string[];
   /** The page for an unclaimed name contains one of these texts. */
   texts?: string[];
   /** Or it has this header, with this text in it. */
@@ -28,7 +30,16 @@ const SERVICES: Service[] = [
     aliases: ["wasabisys.com"],
     texts: ["NoSuchBucket", "The specified bucket does not exist"],
   },
-  { name: "GitHub Pages", aliases: ["github.io"], texts: ["There isn't a GitHub Pages site here"] },
+  {
+    name: "GitHub Pages",
+    aliases: ["github.io"],
+    // https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site
+    addresses: ["185.199.108.153", "185.199.109.153", "185.199.110.153", "185.199.111.153"],
+    texts: [
+      "There isn't a GitHub Pages site here",
+      "<title>Site not found &middot; GitHub Pages</title>",
+    ],
+  },
   { name: "Bitbucket", aliases: ["bitbucket.io"], texts: ["Repository not found"] },
   { name: "Read the Docs", aliases: ["readthedocs.io"], texts: ["unknown to Read the Docs"] },
   { name: "Surge", aliases: ["surge.sh"], texts: ["project not found"] },
@@ -69,7 +80,7 @@ const SERVICES: Service[] = [
     name: "Ghost",
     aliases: ["ghost.io"],
     texts: ["The thing you were looking for is no longer here"],
-    header: ["location", "offline.ghost.org"],
+    header: ["location", "ghost.org"],
   },
   { name: "Hatena Blog", aliases: ["hatenablog.com"], texts: ["404 Blog is not found"] },
   { name: "Wix", aliases: ["wixdns.net"], texts: ["ConnectYourDomain Error | Wix.com"] },
@@ -82,7 +93,10 @@ const SERVICES: Service[] = [
   {
     name: "Cargo",
     aliases: ["cargocollective.com", "cargo.site"],
-    texts: ["If you're moving your domain away from Cargo you must make this configuration"],
+    texts: [
+      "If you're moving your domain away from Cargo you must make this configuration",
+      '<div class="notfound">',
+    ],
   },
   { name: "SmugMug", aliases: ["smugmug.com"], texts: ['{"text":"Page Not Found"'] },
   {
@@ -140,7 +154,11 @@ const SERVICES: Service[] = [
     aliases: ["uservoice.com"],
     texts: ["This UserVoice subdomain is currently available!"],
   },
-  { name: "Canny", aliases: ["canny.io"], texts: ["There is no such company. Did you enter"] },
+  {
+    name: "Canny",
+    aliases: ["canny.io"],
+    texts: ["There is no such company. Did you enter the right URL?"],
+  },
   { name: "Aha!", aliases: ["aha.io"], texts: ["There is no portal here ... sending you back"] },
   {
     name: "HubSpot",
@@ -161,6 +179,7 @@ const SERVICES: Service[] = [
   {
     name: "Better Stack",
     aliases: ["betteruptime.com", "betterstack.com"],
+    texts: ['You are being <a href="https://uptime.betterstack.com">redirected'],
     header: ["location", "https://uptime.betterstack.com"],
   },
   { name: "Gemfury", aliases: ["furyns.com"], header: ["location", "https://gemfury.com/404"] },
@@ -185,6 +204,58 @@ const SERVICES: Service[] = [
     aliases: ["wishpond.com"],
     texts: ["https://www.wishpond.com/404?campaign=true"],
   },
+  {
+    name: "AfterShip",
+    aliases: ["aftership.com"],
+    texts: ['Oops.</h2><p class="text-muted text-tight">'],
+  },
+  {
+    name: "Anima",
+    aliases: ["animaapp.io"],
+    texts: ["If this is your website and you've just created it, try refreshing in a minute"],
+  },
+  { name: "AnnounceKit", aliases: ["announcekit.app"], texts: ["Error 404 - AnnounceKit"] },
+  { name: "Campaign Monitor", aliases: ["createsend.com"], texts: ["css.createsend1.com"] },
+  { name: "Frontify", aliases: ["frontify.com"], texts: ["looks like you got lost"] },
+  { name: "Mashery", aliases: ["mashery.com"], texts: ["Unrecognized domain"] },
+  {
+    name: "Pagewiz",
+    aliases: ["pagewiz.com", "pagewiz.net"],
+    texts: ["Start Your New Landing Page Now!"],
+  },
+  {
+    name: "Proposify",
+    aliases: ["proposify.com", "proposify.biz"],
+    texts: ["mailto:support@proposify.biz"],
+  },
+  {
+    name: "Simplebooklet",
+    aliases: ["simplebooklet.com"],
+    texts: ["We can't find this <a href=\"https://simplebooklet.com"],
+  },
+  {
+    name: "SmartJobBoard",
+    aliases: ["mysmartjobboard.com", "smartjobboard.com"],
+    texts: ["Job Board Is Unavailable"],
+  },
+  {
+    name: "Softr",
+    aliases: ["softr.io", "softr.app"],
+    texts: ["The application you were looking for was built on Softr"],
+  },
+  {
+    name: "Squadcast",
+    aliases: ["squadcast.com"],
+    texts: ["seem to be an active status page associated with this URL"],
+  },
+  { name: "SurveySparrow", aliases: ["surveysparrow.com"], texts: ["Account not found."] },
+  {
+    name: "Tave",
+    aliases: ["tave.com", "vsco.page"],
+    texts: ["<h1>Error 404: Page Not Found</h1>"],
+  },
+  { name: "Uptime Robot", aliases: ["stats.uptimerobot.com"], texts: ["page not found"] },
+  { name: "Wufoo", aliases: ["wufoo.com"], texts: ["Hmmm....something is not right."] },
 ];
 
 // Here a customer picks a name, and a name that nobody uses does not exist in DNS.
@@ -217,7 +288,8 @@ export interface Takeover {
   evidence: string | null;
 }
 
-const below = (name: string, suffixes: string[]) => suffixes.some((s) => name.endsWith("." + s));
+const below = (name: string, suffixes: string[]) =>
+  suffixes.some((s) => name === s || name.endsWith("." + s));
 
 /**
  * Reports a risk only with evidence for it. That a name points at a hosted service is
@@ -226,14 +298,12 @@ const below = (name: string, suffixes: string[]) => suffixes.some((s) => name.en
  * @param unregistered The domain at the end of the chain, if it does not exist.
  */
 export function detectTakeover(
-  dns: Pick<DnsResult, "chain" | "dangling">,
+  dns: Pick<DnsResult, "chain" | "dangling" | "ips">,
   page: Pick<HttpResult, "headers" | "body"> | null,
   unregistered: string | null = null
 ): Takeover {
   const last = dns.chain.at(-1);
-  if (!last) return { vulnerable: false, service: null, evidence: null };
-
-  if (dns.dangling) {
+  if (last && dns.dangling) {
     for (const [service, suffixes] of Object.entries(FREE_IF_MISSING)) {
       if (below(last, suffixes)) {
         return {
@@ -258,16 +328,17 @@ export function detectTakeover(
   }
 
   if (page) {
-    for (const { name, aliases, texts = [], header } of SERVICES) {
+    for (const { name, aliases, addresses = [], texts = [], header } of SERVICES) {
       const alias = dns.chain.find((hop) => below(hop, aliases));
-      if (!alias) continue;
+      const address = dns.ips.find((ip) => addresses.includes(ip));
+      if (!alias && !address) continue;
       const text = texts.find((t) => page.body.includes(t));
       const inHeader = header && page.headers.get(header[0])?.includes(header[1]);
       if (text || inHeader) {
         return {
           vulnerable: true,
           service: name,
-          evidence: `The alias leads to ${alias}, and the reply contains "${text ?? header![1]}".`,
+          evidence: `The ${alias ? `alias leads to ${alias}` : `address ${address} belongs to the service`}, and the reply contains "${text ?? header![1]}".`,
         };
       }
     }

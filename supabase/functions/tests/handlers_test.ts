@@ -28,10 +28,15 @@ function database(
               : { data: { user: null }, error: "bad" }
           ),
         admin: {
-          getUserById: () => Promise.resolve({ data: { user: { email: "a@example.com" } } }),
+          getUserById: () =>
+            Promise.resolve({
+              data: { user: null },
+              error: null,
+              ...(rpc.getUserById?.({}) ?? { data: { user: { email: "a@example.com" } } }),
+            }),
           deleteUser: (id: string) => {
             calls.push({ name: "deleteUser", args: { id } });
-            return Promise.resolve({ error: null });
+            return Promise.resolve({ error: null, ...rpc.deleteUser?.({ id }) });
           },
         },
       },
@@ -272,6 +277,19 @@ Deno.test("deletes only the caller's own account, and only with the password", a
     [good, "good", false, 429],
   ] as const) {
     assert.deepEqual(await attempt(body, token, quota), { status, deleted: [] });
+  }
+});
+
+Deno.test("a failure while deleting an account is reported and shows no details", async () => {
+  const broken = { error: { message: "secret detail" } };
+  for (const failing of ["consume_quota", "getUserById", "deleteUser"]) {
+    const handle = createAccount({
+      client: database({ [failing]: () => broken }).client,
+      checkPassword: () => Promise.resolve(true),
+    });
+    const response = await handle(post("good", { action: "delete", password: "right" }));
+    assert.equal(response.status, 500, failing);
+    assert.doesNotMatch(await response.text(), /secret detail|deleted/, failing);
   }
 });
 

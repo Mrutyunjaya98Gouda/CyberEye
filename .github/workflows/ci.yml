@@ -2,14 +2,15 @@ name: CI
 
 on:
   push:
-    branches: [master, main]
+    branches: [master]
   pull_request:
+  workflow_call:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -17,12 +18,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
+      - run: npm ci --ignore-scripts
+      - run: npm audit --audit-level=moderate
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
@@ -32,19 +36,26 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: denoland/setup-deno@v2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          deno-version: v2.x
-      - run: deno check --node-modules-dir=none supabase/functions/*/index.ts
-      - run: deno test --node-modules-dir=none --allow-net=127.0.0.1 supabase/functions/tests
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: npm ci --prefix tools
+      - run: npm run test:functions
+      - name: More fuzzing, with other input every time
+        run: |
+          export PATH="$PWD/tools/node_modules/.bin:$PATH"
+          cd supabase/functions
+          FUZZ_ROUNDS=60000 FUZZ_SEED="$GITHUB_RUN_NUMBER" deno test --frozen --allow-env --quiet tests/fuzz_test.ts
 
   database:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     services:
       postgres:
-        image: postgres:17
+        image: postgres:17@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57
         env:
           POSTGRES_PASSWORD: test
         ports: ["5432:5432"]
@@ -55,13 +66,53 @@ jobs:
       PGUSER: postgres
       PGPASSWORD: test
     steps:
-      - uses: actions/checkout@v4
-      - run: supabase/tests/run.sh
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # In a container, because pg_dump must have the version of the server.
+      - run: >-
+          docker run --rm --network host -e PGHOST -e PGUSER -e PGPASSWORD
+          -v "$PWD/supabase:/supabase:ro"
+          postgres:17@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57
+          bash /supabase/tests/run.sh
 
-  docker:
+  end-to-end:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm ci --prefix tools
+      - run: npx playwright install --with-deps chromium
+      - name: Build the container and start everything
+        run: e2e/stack.sh up
+      - run: npm run test:e2e
+      - name: Logs of the functions
+        if: failure()
+        run: docker logs --tail 200 supabase_edge_runtime_cybereye
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: end-to-end-failures
+          path: e2e/.output/results
+          retention-days: 7
+
+  # The commands of the README, as they are written there.
+  quick-start:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    needs: frontend
     steps:
-      - uses: actions/checkout@v4
-      - run: docker build --tag cybereye:ci .
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: scripts/quick-start-test.sh

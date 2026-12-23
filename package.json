@@ -11,6 +11,7 @@
   },
   "scripts": {
     "dev": "vite",
+    "local": "scripts/local.sh",
     "build": "vite build",
     "lint": "eslint .",
     "format": "prettier --write \"src/**/*.{ts,tsx,css,md}\"",
@@ -18,9 +19,11 @@
     "preview": "vite preview",
     "typecheck": "tsc",
     "test": "vitest run",
-    "test:functions": "deno test --node-modules-dir=none --allow-net=127.0.0.1 supabase/functions/tests",
+    "test:functions": "cd supabase/functions && PATH=$PWD/../../tools/node_modules/.bin:$PATH && deno task check && deno task test",
     "test:database": "supabase/tests/run.sh",
-    "test:coverage": "vitest --coverage",
+    "test:e2e": "playwright test --trace off",
+    "test:coverage": "vitest run --coverage",
+    "verify": "npm ci && npm ci --prefix tools && npm run lint && npm run typecheck && npm test && npm run test:functions && npm run build && e2e/stack.sh up && npm run test:e2e && e2e/stack.sh down",
     "prepare": "husky"
   },
   "dependencies": {
