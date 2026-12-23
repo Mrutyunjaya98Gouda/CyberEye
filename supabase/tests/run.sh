@@ -1,15 +1,27 @@
 #!/usr/bin/env bash
-# Applies every migration to an empty database and checks the access rules.
-# Uses the server that the PG* variables point to. Drops and recreates cybereye_test.
+# Checks the access rules and the queue, an upgrade with existing data, and a
+# backup that is restored. Uses the server that the PG* variables point to.
+# Drops and recreates cybereye_test and cybereye_restored.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-psql -q -d postgres -c 'DROP DATABASE IF EXISTS cybereye_test' -c 'CREATE DATABASE cybereye_test'
+psql -q -d postgres -c 'DROP DATABASE IF EXISTS cybereye_test' -c 'DROP DATABASE IF EXISTS cybereye_restored' \
+  -c 'CREATE DATABASE cybereye_test' -c 'CREATE DATABASE cybereye_restored'
 for role in anon authenticated service_role; do psql -q -d postgres -c "DROP ROLE IF EXISTS $role"; done
-run() { psql -q -X -v ON_ERROR_STOP=1 -d cybereye_test -f "$1"; }
-run tests/supabase_stub.sql
+run() { psql -q -X -v ON_ERROR_STOP=1 -d "$1" -f "$2" > /dev/null; }
+
+run cybereye_test tests/supabase_stub.sql
 for migration in migrations/*.sql; do
-  if [[ -n "${STOP_BEFORE:-}" && "$migration" == *"$STOP_BEFORE"* ]]; then break; fi
-  run "$migration"
+  if [[ "$migration" == *20261223120000* ]]; then run cybereye_test tests/upgrade_before.sql; fi
+  run cybereye_test "$migration"
 done
-run tests/access_rules.sql > /dev/null
-echo "Access rules: all checks passed"
+pg_dump -d cybereye_test > "${TMPDIR:-/tmp}/cybereye_backup.sql"
+run cybereye_test tests/upgrade_after.sql
+echo "Upgrade with existing data: passed"
+run cybereye_test tests/access_rules.sql
+echo "Access rules and queue: passed"
+
+# The backup must bring back the data and every rule.
+run cybereye_restored "${TMPDIR:-/tmp}/cybereye_backup.sql"
+run cybereye_restored tests/upgrade_after.sql
+run cybereye_restored tests/access_rules.sql
+echo "Backup and restore: passed"

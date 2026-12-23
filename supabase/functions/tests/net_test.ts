@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import {
   parseResponse,
-  readDnsAnswers,
   readDnsReply,
   redirectTarget,
   requestAddress,
@@ -10,7 +9,8 @@ import {
 } from "../_shared/net.ts";
 import type { HttpResult } from "../_shared/detection.ts";
 
-const dns = (...ips: string[]): DnsResult => readDnsAnswers(ips.map((data) => ({ type: 1, data })));
+const dns = (...ips: string[]): DnsResult =>
+  readDnsReply({ Status: 0, Answer: ips.map((data) => ({ type: 1, data })) });
 const reply = (status: number, location?: string): HttpResult => ({
   status,
   headers: new Headers(location ? { location } : {}),
@@ -32,17 +32,23 @@ function network(names: Record<string, DnsResult>, pages: Record<string, HttpRes
 }
 
 Deno.test("separates private addresses and keeps the first CNAME", () => {
-  const result = readDnsAnswers([
-    { type: 5, data: "a.hosting.net." },
-    { type: 5, data: "b.hosting.net." },
-    { type: 1, data: "8.8.8.8" },
-    { type: 1, data: "10.0.0.5" },
-  ]);
+  const result = readDnsReply({
+    Status: 0,
+    Answer: [
+      { type: 5, data: "a.Hosting.net." },
+      { type: 5, data: "b.hosting.net." },
+      { type: 1, data: "8.8.8.8" },
+      { type: 1, data: "10.0.0.5" },
+    ],
+  });
   assert.deepEqual(result, {
     exists: true,
     ips: ["8.8.8.8"],
     privateIps: ["10.0.0.5"],
+    ipv6: [],
     cname: "a.hosting.net",
+    chain: ["a.hosting.net", "b.hosting.net"],
+    dangling: false,
   });
 });
 
@@ -51,13 +57,13 @@ Deno.test(
   async () => {
     const { contacted, deps } = network(
       {
-        "in.example.com": { exists: true, ips: [], privateIps: ["10.0.0.5"], cname: "x.net" },
+        "in.example.com": { ...dns("10.0.0.5"), cname: "x.net" },
         "mix.example.com": dns("8.8.8.8", "127.0.0.1"),
       },
       {}
     );
-    assert.equal(await safeGet("https://in.example.com/", undefined, deps), null);
-    assert.equal(await safeGet("https://mix.example.com/", undefined, deps), null);
+    assert.equal(await safeGet("https://in.example.com/", "example.com", undefined, deps), null);
+    assert.equal(await safeGet("https://mix.example.com/", "example.com", undefined, deps), null);
     assert.deepEqual(contacted, []);
   }
 );
@@ -74,7 +80,7 @@ Deno.test("checks every redirect", async () => {
       "https://b.example.com/next": reply(301, "http://c.example.com/latest/meta-data"),
     }
   );
-  const result = await safeGet("https://a.example.com/", undefined, deps);
+  const result = await safeGet("https://a.example.com/", "example.com", undefined, deps);
   assert.equal(result?.status, 302);
   assert.deepEqual(contacted, [
     "8.8.8.8 https://a.example.com/",
@@ -87,13 +93,18 @@ Deno.test("stops at a redirect loop", async () => {
     { "a.example.com": dns("8.8.8.8") },
     { "https://a.example.com/": reply(302, "/") }
   );
-  assert.equal((await safeGet("https://a.example.com/", undefined, deps))?.status, 302);
+  assert.equal(
+    (await safeGet("https://a.example.com/", "example.com", undefined, deps))?.status,
+    302
+  );
   assert.equal(contacted.length, 4);
 });
 
 Deno.test("refuses redirects to addresses, ports, credentials and other schemes", () => {
   const from = new URL("https://a.example.com/");
   for (const bad of [
+    "https://victim.net/",
+    "https://evilexample.com/",
     "http://127.0.0.1/",
     "http://2130706433/",
     "http://[::1]/",
@@ -103,9 +114,9 @@ Deno.test("refuses redirects to addresses, ports, credentials and other schemes"
     "http://db.internal/",
     "http://%",
   ]) {
-    assert.equal(redirectTarget(bad, from), null, bad);
+    assert.equal(redirectTarget(bad, from, "example.com"), null, bad);
   }
-  assert.equal(redirectTarget("/login", from)?.href, "https://a.example.com/login");
+  assert.equal(redirectTarget("/login", from, "example.com")?.href, "https://a.example.com/login");
 });
 
 Deno.test("reads a response and ignores broken ones", () => {

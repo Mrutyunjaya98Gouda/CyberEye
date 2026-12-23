@@ -56,6 +56,11 @@ Deno.test("refuses addresses, internal names and malformed input", () => {
   for (const d of bad) assert.equal(isValidDomain(d).valid, false, JSON.stringify(d));
 });
 
+Deno.test("refuses a broken international name, which would end a whole scan", () => {
+  assert.equal(isValidDomain("xn--xn--example.com").valid, false);
+  assert.equal(isValidDomain("xn--mnchen-3ya.example").valid, true);
+});
+
 Deno.test("normalises what people paste", () => {
   assert.equal(normaliseDomain(" HTTPS://Example.COM/a?b "), "example.com");
   assert.equal(normaliseDomain("example.com."), "example.com");

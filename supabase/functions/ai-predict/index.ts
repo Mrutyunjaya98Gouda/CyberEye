@@ -1,24 +1,15 @@
-import { createClient } from "npm:@supabase/supabase-js@2.89.0";
 import { isSubdomainOf, isValidDomain, normaliseDomain } from "../_shared/addresses.ts";
 import { parseAnalysis, type AnalysisResult } from "../_shared/analysis.ts";
-import {
-  corsHeaders,
-  errorResponse,
-  json,
-  readJson,
-  RequestError,
-  requireUser,
-} from "../_shared/http.ts";
+import { serviceClient } from "../_shared/client.ts";
+import { json, readJson, RequestError, requireUser, serve } from "../_shared/http.ts";
+import { log } from "../_shared/log.ts";
 
 const HOURLY_LIMIT = 20;
 
-const client = createClient(
-  Deno.env.get("SUPABASE_URL")!,
-  Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
-  { auth: { persistSession: false, autoRefreshToken: false } }
-);
+const client = serviceClient();
 
-const AI_GATEWAY_URL = "https://api.openai.com/v1/chat/completions";
+const AI_URL = Deno.env.get("AI_API_URL") ?? "https://api.openai.com/v1/chat/completions";
+const AI_MODEL = Deno.env.get("AI_MODEL") ?? "gpt-4o-mini";
 
 async function callAI(prompt: string, systemPrompt: string): Promise<string> {
   const apiKey = Deno.env.get("OPENAI_API_KEY");
@@ -27,7 +18,7 @@ async function callAI(prompt: string, systemPrompt: string): Promise<string> {
     throw new RequestError("The AI assistant is not set up on this server.", 503);
   }
 
-  const response = await fetch(AI_GATEWAY_URL, {
+  const response = await fetch(AI_URL, {
     method: "POST",
     signal: AbortSignal.timeout(45_000),
     headers: {
@@ -35,7 +26,7 @@ async function callAI(prompt: string, systemPrompt: string): Promise<string> {
       Authorization: `Bearer ${apiKey}`,
     },
     body: JSON.stringify({
-      model: "gpt-4o-mini",
+      model: AI_MODEL,
       messages: [
         { role: "system", content: systemPrompt },
         { role: "user", content: prompt },
@@ -46,7 +37,7 @@ async function callAI(prompt: string, systemPrompt: string): Promise<string> {
   });
 
   if (!response.ok) {
-    console.error("AI API error:", response.status, (await response.text()).slice(0, 500));
+    log("error", "ai.failed", { status: response.status });
     throw new RequestError("The AI service is unavailable. Please try again later.", 502);
   }
 
@@ -151,14 +142,22 @@ Provide 5-10 specific, actionable security recommendations based on this attack 
     .slice(0, 10);
 }
 
-Deno.serve(async (req: Request): Promise<Response> => {
-  if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
-  try {
+Deno.serve(
+  serve("POST", async (req) => {
     const userId = await requireUser(req, client);
     const body = await readJson(req);
     const domain = normaliseDomain(String(body.domain ?? ""));
     const check = isValidDomain(domain);
     if (!check.valid) throw new RequestError(check.error!, 400);
+    const proof = await client
+      .from("domains")
+      .select("id")
+      .eq("user_id", userId)
+      .eq("name", domain)
+      .not("verified_at", "is", null)
+      .maybeSingle();
+    if (proof.error) throw new Error(`domains: ${proof.error.message}`);
+    if (!proof.data) throw new RequestError("Verify this domain first.", 403);
     // Only real names of this domain reach the prompt, so it cannot carry other instructions.
     const existing = (Array.isArray(body.existingSubdomains) ? body.existingSubdomains : [])
       .filter((n): n is string => typeof n === "string")
@@ -185,7 +184,5 @@ Deno.serve(async (req: Request): Promise<Response> => {
     if (!allowed) throw new RequestError("You have reached the hourly AI limit.", 429);
 
     return json(await actions[type as keyof typeof actions]());
-  } catch (error) {
-    return errorResponse(error);
-  }
-});
+  })
+);

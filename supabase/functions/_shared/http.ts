@@ -1,14 +1,16 @@
 // Request handling shared by the functions.
+import { log, reason } from "./log.ts";
+
 export const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
 };
 
 export function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
+    headers: { ...corsHeaders, "Content-Type": "application/json", "Cache-Control": "no-store" },
   });
 }
 
@@ -57,6 +59,27 @@ export async function readJson(
 
 export function errorResponse(error: unknown): Response {
   if (error instanceof RequestError) return json({ error: error.message }, error.status);
-  console.error("Unexpected error:", error instanceof Error ? error.message : error);
+  log("error", "request.failed", { reason: reason(error) });
   return json({ error: "Something went wrong. Please try again later." }, 500);
+}
+
+/** Answers preflight requests and turns every error into a reply. */
+export function serve(method: "GET" | "POST", handle: (req: Request) => Promise<Response>) {
+  return async (req: Request): Promise<Response> => {
+    if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+    try {
+      if (req.method !== method) throw new RequestError(`Use ${method}.`, 405);
+      return await handle(req);
+    } catch (error) {
+      return errorResponse(error);
+    }
+  };
+}
+
+/** Compares without telling an attacker how many characters were right. */
+export async function sameSecret(given: string, expected: string): Promise<boolean> {
+  const digest = async (text: string) =>
+    new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)));
+  const [a, b] = await Promise.all([digest(given), digest(expected)]);
+  return a.reduce((difference, byte, i) => difference | (byte ^ b[i]), 0) === 0;
 }

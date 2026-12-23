@@ -1,5 +1,5 @@
 // Public data sources used by a scan. Both throw when they are unavailable.
-const HEADERS = { "User-Agent": "CyberEye/2.1" };
+const HEADERS = { "User-Agent": "CyberEye/3.0" };
 
 export async function certificateNames(domain: string, signal?: AbortSignal): Promise<string[]> {
   const timeout = AbortSignal.timeout(25_000);
