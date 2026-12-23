@@ -11,7 +11,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { fetchSubdomains, type ScanRow } from "@/lib/scans";
-import { Loader2, Globe, Shield, Activity, AlertTriangle, Cloud } from "lucide-react";
+import { Loader2, Globe, Activity, AlertTriangle, Cloud } from "lucide-react";
 import { Subdomain } from "@/types/subdomain";
 
 interface ScanDetailsProps {
@@ -52,7 +52,7 @@ export const ScanDetails = ({ scan, open, onOpenChange }: ScanDetailsProps) => {
       <DialogContent className="max-w-4xl max-h-[85vh] flex flex-col p-0 gap-0">
         <DialogHeader className="p-6 pb-4 border-b">
           <DialogTitle className="flex items-center gap-2 text-xl font-mono">
-            <Globe className="h-5 w-5 text-primary" />
+            <Globe className="h-5 w-5 text-brand" />
             Scan Details: {scan?.target_domain}
           </DialogTitle>
           <div className="flex gap-4 mt-4 text-sm text-muted-foreground">
@@ -82,10 +82,10 @@ export const ScanDetails = ({ scan, open, onOpenChange }: ScanDetailsProps) => {
         )}
         {loading ? (
           <div className="flex items-center justify-center py-20">
-            <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            <Loader2 className="h-8 w-8 animate-spin text-brand" />
           </div>
         ) : (
-          <ScrollArea className="flex-1 p-6">
+          <ScrollArea aria-label="Details of the scan" className="flex-1 p-6">
             <div className="space-y-6">
               {/* Subdomains Table */}
               <div className="rounded-md border">

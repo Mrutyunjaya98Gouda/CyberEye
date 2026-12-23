@@ -6,7 +6,10 @@ import { Toaster } from "sonner";
 import { ScanResult, Subdomain } from "@/types/subdomain";
 
 vi.mock("@/integrations/supabase/client", () => ({ supabase: {} }));
-vi.mock("@/lib/scans", () => ({ fetchScans: () => Promise.resolve([]) }));
+vi.mock("@/lib/scans", () => ({
+  fetchScans: () => Promise.resolve([]),
+  fetchDomains: () => Promise.resolve([]),
+}));
 
 // Mock Auth
 vi.mock("@/hooks/useAuth", () => ({
@@ -38,15 +41,12 @@ const mockSubdomains: Subdomain[] = [
     anomalyReason: null,
     takeoverVulnerable: false,
     takeoverType: null,
+    takeoverEvidence: null,
     cnameRecord: null,
     dnsRecords: {},
     firstSeen: new Date().toISOString(),
     lastSeen: new Date().toISOString(),
     waybackUrls: [],
-    ports: [
-      { port: 80, service: "http", state: "open" },
-      { port: 443, service: "https", state: "open" },
-    ],
   },
   {
     id: "2",
@@ -63,12 +63,12 @@ const mockSubdomains: Subdomain[] = [
     anomalyReason: "Unusual behavior",
     takeoverVulnerable: false,
     takeoverType: null,
+    takeoverEvidence: null,
     cnameRecord: null,
     dnsRecords: {},
     firstSeen: new Date().toISOString(),
     lastSeen: new Date().toISOString(),
     waybackUrls: [],
-    ports: [],
   },
   {
     id: "3",
@@ -85,12 +85,12 @@ const mockSubdomains: Subdomain[] = [
     anomalyReason: null,
     takeoverVulnerable: false,
     takeoverType: null,
+    takeoverEvidence: null,
     cnameRecord: null,
     dnsRecords: {},
     firstSeen: new Date().toISOString(),
     lastSeen: new Date().toISOString(),
     waybackUrls: [],
-    ports: [{ port: 80, service: "http", state: "open" }],
   },
   {
     id: "4",
@@ -107,12 +107,12 @@ const mockSubdomains: Subdomain[] = [
     anomalyReason: null,
     takeoverVulnerable: true,
     takeoverType: "S3 Bucket",
+    takeoverEvidence: null,
     cnameRecord: null,
     dnsRecords: {},
     firstSeen: new Date().toISOString(),
     lastSeen: new Date().toISOString(),
     waybackUrls: [],
-    ports: [{ port: 80, service: "http", state: "open" }],
   },
 ];
 

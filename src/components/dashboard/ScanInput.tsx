@@ -1,11 +1,14 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Search, Zap, Settings2 } from "lucide-react";
+import { Zap, Settings2 } from "lucide-react";
+import { Select } from "@/components/ui/select";
+import { useAuth } from "@/hooks/useAuth";
+import { fetchDomains } from "@/lib/scans";
 import { ScanOptions } from "@/types/subdomain";
 
 interface ScanInputProps {
@@ -14,7 +17,22 @@ interface ScanInputProps {
 }
 
 export function ScanInput({ onScan, isScanning }: ScanInputProps) {
+  const { user } = useAuth();
+  const userId = user?.id;
   const [domain, setDomain] = useState("");
+  const [verified, setVerified] = useState<string[] | null>(null);
+
+  useEffect(() => {
+    if (!userId) return;
+    fetchDomains()
+      .then((rows) => {
+        const names = rows.filter((row) => row.verified_at).map((row) => row.name);
+        setVerified(names);
+        setDomain((current) => current || (names[0] ?? ""));
+      })
+      .catch(() => setVerified(null));
+  }, [userId]);
+
   const [options, setOptions] = useState<ScanOptions>({
     ctLogs: true,
     dnsBruteforce: true,
@@ -25,8 +43,8 @@ export function ScanInput({ onScan, isScanning }: ScanInputProps) {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (domain.trim()) {
-      onScan(domain.trim(), options);
+    if (domain) {
+      onScan(domain, options);
     }
   };
 
@@ -35,25 +53,23 @@ export function ScanInput({ onScan, isScanning }: ScanInputProps) {
   };
 
   return (
-    <Card className="p-6 border-primary/20 bg-card/50 backdrop-blur-sm">
+    <Card className="p-6 border-primary/20 bg-card/50 backdrop-blur-xs">
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="flex items-center gap-2 mb-4">
           <div className="h-2 w-2 rounded-full bg-primary animate-pulse" />
-          <span className="text-sm font-mono text-primary">RECONNAISSANCE CONSOLE</span>
+          <h2 className="text-sm font-mono text-brand">New scan</h2>
         </div>
 
-        <div className="flex gap-3">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input
-              type="text"
-              placeholder="Enter target domain (e.g., example.com)"
-              value={domain}
-              onChange={(e) => setDomain(e.target.value)}
-              className="pl-10 h-12 text-lg bg-background/50"
-              disabled={isScanning}
-            />
-          </div>
+        <div className="flex flex-wrap sm:flex-nowrap gap-3">
+          <Select
+            aria-label="Domain to scan"
+            className="h-12 flex-1 text-lg"
+            value={domain}
+            onValueChange={setDomain}
+            disabled={isScanning || !verified?.length}
+            placeholder="No verified domain"
+            options={(verified ?? []).map((name) => ({ value: name, label: name }))}
+          />
 
           <Popover>
             <PopoverTrigger asChild>
@@ -62,6 +78,7 @@ export function ScanInput({ onScan, isScanning }: ScanInputProps) {
                 variant="outline"
                 size="icon"
                 className="h-12 w-12 shrink-0"
+                aria-label="Scan options"
                 disabled={isScanning}
               >
                 <Settings2 className="h-5 w-5" />
@@ -70,7 +87,7 @@ export function ScanInput({ onScan, isScanning }: ScanInputProps) {
             <PopoverContent className="w-80" align="end">
               <div className="space-y-4">
                 <div className="space-y-1">
-                  <h4 className="font-mono font-semibold text-sm">Scan Options</h4>
+                  <h3 className="font-mono font-semibold text-sm">Scan options</h3>
                   <p className="text-xs text-muted-foreground">
                     Configure what the scan should include
                   </p>
@@ -155,7 +172,7 @@ export function ScanInput({ onScan, isScanning }: ScanInputProps) {
             type="submit"
             variant="cyber"
             className="h-12 px-6 min-w-[140px]"
-            disabled={!domain.trim() || isScanning}
+            disabled={!domain || isScanning}
           >
             {isScanning ? (
               <>
@@ -171,32 +188,14 @@ export function ScanInput({ onScan, isScanning }: ScanInputProps) {
           </Button>
         </div>
 
-        <div className="flex items-center gap-4 text-xs text-muted-foreground font-mono">
-          <span className="flex items-center gap-1">
-            <span
-              className={`h-1.5 w-1.5 rounded-full ${options.ctLogs ? "bg-success" : "bg-muted-foreground/50"}`}
-            />
-            Passive Enum
-          </span>
-          <span className="flex items-center gap-1">
-            <span
-              className={`h-1.5 w-1.5 rounded-full ${options.dnsBruteforce ? "bg-success" : "bg-muted-foreground/50"}`}
-            />
-            Active Brute
-          </span>
-          <span className="flex items-center gap-1">
-            <span
-              className={`h-1.5 w-1.5 rounded-full ${options.httpProbe ? "bg-success" : "bg-muted-foreground/50"}`}
-            />
-            DNS Validation
-          </span>
-          <span className="flex items-center gap-1">
-            <span
-              className={`h-1.5 w-1.5 rounded-full ${options.techFingerprint ? "bg-success" : "bg-muted-foreground/50"}`}
-            />
-            Tech Fingerprint
-          </span>
-        </div>
+        {userId && (
+          <p className="text-sm text-muted-foreground">
+            {verified?.length === 0 && "Before the first scan, prove that you control a domain. "}
+            <Link to="/domains" className="text-brand underline underline-offset-4">
+              Manage domains
+            </Link>
+          </p>
+        )}
       </form>
     </Card>
   );

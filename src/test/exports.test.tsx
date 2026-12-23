@@ -21,12 +21,12 @@ const hostile: Subdomain = {
   anomalyReason: null,
   takeoverVulnerable: false,
   takeoverType: null,
+  takeoverEvidence: null,
   cnameRecord: null,
   dnsRecords: {},
   firstSeen: "2026-01-01",
   lastSeen: "2026-01-01",
   waybackUrls: [],
-  ports: [],
 };
 
 let saved: Blob[] = [];

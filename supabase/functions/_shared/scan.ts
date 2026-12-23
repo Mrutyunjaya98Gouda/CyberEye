@@ -1,20 +1,22 @@
 // The scan itself. Everything outside this file is passed in, so tests can run it.
-import { isSubdomainOf, isValidDomain } from "./addresses.ts";
+import { isSubdomainOf, isValidDomain, registeredDomain } from "./addresses.ts";
 import {
   calculateRiskScore,
   detectAnomaly,
   detectCloudProvider,
-  detectTakeover,
   detectTechnologies,
   generatePermutations,
   isResponding,
   type HttpResult,
 } from "./detection.ts";
 import type { DnsResult } from "./net.ts";
+import { detectTakeover } from "./takeover.ts";
 import { COMMON_SUBDOMAINS } from "./wordlist.ts";
 
 const CONCURRENCY = 20;
 const MAX_NAMES = 2_000;
+// Names can point at an address that belongs to somebody else.
+const MAX_NAMES_PER_ADDRESS = 200;
 const MAX_HEADER_TEXT = 200;
 const PERMUTATION_BASES = [
   "api",
@@ -50,14 +52,18 @@ export interface Finding {
   anomaly_reason: string | null;
   takeover_vulnerable: boolean;
   takeover_type: string | null;
+  takeover_evidence: string | null;
   cname_record: string | null;
-  dns_records: { A: string[]; CNAME: string | null };
+  dns_records: { A: string[]; AAAA: string[]; CNAME: string | null };
   wayback_urls: string[];
 }
 
 export interface ScanDeps {
   resolve: (name: string, signal?: AbortSignal) => Promise<DnsResult>;
-  get: (url: string, signal?: AbortSignal) => Promise<HttpResult | null>;
+  /** Fetches a page without leaving the domain in "scope". */
+  get: (url: string, scope: string, signal?: AbortSignal) => Promise<HttpResult | null>;
+  /** True if a name does not exist, which is not the same as having no address. */
+  isMissing: (name: string, signal?: AbortSignal) => Promise<boolean>;
   certificateNames: (domain: string, signal?: AbortSignal) => Promise<string[]>;
   waybackUrls: (name: string, signal?: AbortSignal) => Promise<string[]>;
   /** Saves progress. Returns false when the owner has stopped the scan. */
@@ -155,8 +161,8 @@ export async function runScan(
       wildcard !== null &&
       dns.cname === wildcard.cname &&
       (dns.cname !== null ||
-        [...dns.ips, ...dns.privateIps].every((ip) =>
-          [...wildcard!.ips, ...wildcard!.privateIps].includes(ip)
+        [...dns.ips, ...dns.privateIps, ...dns.ipv6].every((ip) =>
+          [...wildcard!.ips, ...wildcard!.privateIps, ...wildcard!.ipv6].includes(ip)
         ));
 
     const all = [...new Set([...fromCertificates, ...guessed])];
@@ -190,12 +196,17 @@ export async function runScan(
     if (!stop.signal.aborted) await report(50, "Checking web servers", true);
     // Names found before the time limit are still saved, without a web check.
     const unprobed = new Set(found.map((f) => f.name));
-    const build = (name: string, dns: DnsResult, web: WebResult | null): Finding => {
+    const build = (
+      name: string,
+      dns: DnsResult,
+      web: WebResult | null,
+      unregistered: string | null = null
+    ): Finding => {
       const anomaly = detectAnomaly(name, domain);
       const takeover =
         options.takeoverCheck === false
-          ? { vulnerable: false, service: null }
-          : detectTakeover(dns.cname, web?.body ?? null);
+          ? { vulnerable: false, service: null, evidence: null }
+          : detectTakeover(dns, web?.page ?? null, unregistered);
       const cloud = detectCloudProvider(name, dns.cname);
       const resolvesToPrivate = dns.privateIps.length > 0;
       const technologies = options.techFingerprint === false ? [] : (web?.technologies ?? []);
@@ -227,21 +238,36 @@ export async function runScan(
         anomaly_reason: reasons.length ? reasons.join("; ") : null,
         takeover_vulnerable: takeover.vulnerable,
         takeover_type: takeover.service,
+        takeover_evidence: takeover.evidence,
         cname_record: dns.cname,
-        dns_records: { A: dns.ips, CNAME: dns.cname },
+        dns_records: { A: dns.ips, AAAA: dns.ipv6, CNAME: dns.cname },
         wayback_urls: web?.wayback ?? [],
       };
     };
 
+    const contacts = new Map<string, number>();
+    let spared = 0;
     await forEachLimited(found, stop.signal, async ({ name, dns }) => {
       const canProbe =
         options.httpProbe !== false && dns.privateIps.length === 0 && dns.ips.length > 0;
       let web: WebResult | null = null;
-      if (canProbe) {
-        web = await probe(name, deps, stop.signal);
+      const before = contacts.get(dns.ips[0]) ?? 0;
+      if (canProbe && before >= MAX_NAMES_PER_ADDRESS) spared++;
+      else if (canProbe) {
+        contacts.set(dns.ips[0], before + 1);
+        web = await probe(name, domain, deps, stop.signal);
         if (stop.signal.aborted) return;
       }
-      findings.push(build(name, dns, web));
+      let unregistered: string | null = null;
+      if (dns.dangling && options.takeoverCheck !== false) {
+        // Only DNS is asked about the domain. It belongs to nobody, or to somebody else.
+        const target = registeredDomain(dns.chain.at(-1)!);
+        if (target && target !== registeredDomain(domain)) {
+          const missing = await deps.isMissing(target, stop.signal).catch(() => false);
+          if (missing) unregistered = target;
+        }
+      }
+      findings.push(build(name, dns, web, unregistered));
       unprobed.delete(name);
       probed++;
       await report(50 + (45 * probed) / found.length, "Checking web servers");
@@ -255,8 +281,13 @@ export async function runScan(
           `${probed} of ${found.length} web servers checked.`
       );
     }
+    if (spared > 0) {
+      notes.push(
+        `${spared} names were not contacted, because ${MAX_NAMES_PER_ADDRESS} others share their address.`
+      );
+    }
     findings.sort((a, b) => b.risk_score - a.risk_score || a.name.localeCompare(b.name));
-    return { findings, notes, partial: timedOut || dnsFailures > 0, cancelled };
+    return { findings, notes, partial: timedOut || dnsFailures > 0 || spared > 0, cancelled };
   } finally {
     clearTimeout(timer);
   }
@@ -267,13 +298,18 @@ interface WebResult {
   https: number | null;
   server: string | null;
   technologies: string[];
-  body: string | null;
+  page: HttpResult | null;
   wayback: string[];
 }
 
-async function probe(name: string, deps: ScanDeps, signal: AbortSignal): Promise<WebResult> {
-  const secure = await deps.get(`https://${name}/`, signal);
-  const plain = secure || signal.aborted ? null : await deps.get(`http://${name}/`, signal);
+async function probe(
+  name: string,
+  domain: string,
+  deps: ScanDeps,
+  signal: AbortSignal
+): Promise<WebResult> {
+  const secure = await deps.get(`https://${name}/`, domain, signal);
+  const plain = secure || signal.aborted ? null : await deps.get(`http://${name}/`, domain, signal);
   const result = secure ?? plain;
   let wayback: string[] = [];
   if (result && !signal.aborted) {
@@ -290,17 +326,7 @@ async function probe(name: string, deps: ScanDeps, signal: AbortSignal): Promise
     technologies: result
       ? detectTechnologies(result.headers).map((t) => t.slice(0, MAX_HEADER_TEXT))
       : [],
-    body: result?.body ?? null,
+    page: result,
     wayback,
-  };
-}
-
-export function summarise(findings: Finding[]) {
-  return {
-    total_subdomains: findings.length,
-    active_subdomains: findings.filter((f) => f.status === "active").length,
-    anomalies: findings.filter((f) => f.is_anomaly).length,
-    cloud_assets: findings.filter((f) => f.cloud_provider).length,
-    takeover_vulnerable: findings.filter((f) => f.takeover_vulnerable).length,
   };
 }

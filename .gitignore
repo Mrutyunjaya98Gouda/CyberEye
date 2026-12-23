@@ -35,3 +35,6 @@ coverage
 # Keys and keystores
 *.key
 *keystore*
+e2e/.output
+benchmark/.output
+release/

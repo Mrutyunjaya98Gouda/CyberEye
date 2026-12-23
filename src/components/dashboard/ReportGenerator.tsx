@@ -173,7 +173,7 @@ export function ReportGenerator({ scanResult, subdomains }: ReportGeneratorProps
         pdf.setTextColor(255, 0, 0);
         pdf.setFontSize(12);
         pdf.setFont("helvetica", "bold");
-        pdf.text("Subdomain Takeover Vulnerabilities", 25, yPos);
+        pdf.text("Subdomain Takeover Risks", 25, yPos);
         yPos += 8;
 
         pdf.setTextColor(50, 50, 50);
@@ -181,8 +181,12 @@ export function ReportGenerator({ scanResult, subdomains }: ReportGeneratorProps
         pdf.setFont("helvetica", "normal");
         takeoverVuln.slice(0, 10).forEach((sub) => {
           checkPageBreak(8);
-          pdf.text(`• ${sub.name} - Type: ${sub.takeoverType || "Unknown"}`, 30, yPos);
-          yPos += 6;
+          const lines = pdf.splitTextToSize(
+            `• ${sub.name} - ${sub.takeoverType}. ${sub.takeoverEvidence ?? ""}`,
+            150
+          );
+          pdf.text(lines, 30, yPos);
+          yPos += 5 * lines.length + 1;
         });
         yPos += 8;
       }
@@ -239,7 +243,7 @@ export function ReportGenerator({ scanResult, subdomains }: ReportGeneratorProps
       yPos += 6;
 
       pdf.setFont("helvetica", "normal");
-      subdomains.forEach((sub, index) => {
+      subdomains.forEach((sub) => {
         checkPageBreak(6);
 
         const name = sub.name.length > 45 ? sub.name.substring(0, 42) + "..." : sub.name;
@@ -277,6 +281,13 @@ export function ReportGenerator({ scanResult, subdomains }: ReportGeneratorProps
   };
 
   const generateHTML = () => {
+    const takeovers = subdomains
+      .filter((sub) => sub.takeoverVulnerable)
+      .map(
+        (sub) =>
+          `<li>${escapeHtml(sub.name)} (${escapeHtml(sub.takeoverType ?? "")}): ${escapeHtml(sub.takeoverEvidence ?? "")}</li>`
+      )
+      .join("");
     const html = `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -376,6 +387,7 @@ export function ReportGenerator({ scanResult, subdomains }: ReportGeneratorProps
         </tbody>
       </table>
     </div>
+    ${takeovers ? `<div class="card"><h2>Takeover Risks</h2><ul>${takeovers}</ul></div>` : ""}
   </div>
 </body>
 </html>`;
@@ -401,18 +413,16 @@ export function ReportGenerator({ scanResult, subdomains }: ReportGeneratorProps
       </DialogTrigger>
       <DialogContent className="bg-card border-border">
         <DialogHeader>
-          <DialogTitle className="text-primary font-mono">Generate Report</DialogTitle>
-          <DialogDescription>
-            Export a comprehensive security report for {scanResult.targetDomain}
-          </DialogDescription>
+          <DialogTitle className="text-brand font-mono">Generate Report</DialogTitle>
+          <DialogDescription>Save a report about {scanResult.targetDomain}</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 pt-4">
           <Card className="p-4 bg-muted/30 border-border">
             <div className="flex items-center justify-between">
               <div>
-                <h4 className="font-medium">PDF Report</h4>
-                <p className="text-sm text-muted-foreground">Professional formatted document</p>
+                <h3 className="font-medium">PDF Report</h3>
+                <p className="text-sm text-muted-foreground">Summary and list of names</p>
               </div>
               <Button variant="outline" onClick={generatePDF} disabled={isGenerating}>
                 {isGenerating ? (
@@ -430,8 +440,8 @@ export function ReportGenerator({ scanResult, subdomains }: ReportGeneratorProps
           <Card className="p-4 bg-muted/30 border-border">
             <div className="flex items-center justify-between">
               <div>
-                <h4 className="font-medium">HTML Report</h4>
-                <p className="text-sm text-muted-foreground">Interactive web-based report</p>
+                <h3 className="font-medium">HTML Report</h3>
+                <p className="text-sm text-muted-foreground">One page that opens in a browser</p>
               </div>
               <Button variant="outline" onClick={generateHTML}>
                 <Download className="h-4 w-4 mr-2" />

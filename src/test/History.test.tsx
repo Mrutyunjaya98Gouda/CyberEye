@@ -63,7 +63,7 @@ describe("History Component", () => {
       expect(screen.getByText("History")).toBeInTheDocument();
     });
 
-    expect(screen.getByText("Scan")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Scan History" })).toBeInTheDocument();
 
     await waitFor(() => {
       expect(screen.getByText("example.com")).toBeInTheDocument();

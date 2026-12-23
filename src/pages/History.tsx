@@ -10,16 +10,10 @@ import { fetchScans, type ScanRow } from "@/lib/scans";
 import { Clock, Globe, Trash2, Filter, ArrowUpDown, Eye } from "lucide-react";
 import { toast } from "sonner";
 import { ScanDetails } from "@/components/scan/ScanDetails";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Select } from "@/components/ui/select";
 
 type SortOption = "date-desc" | "date-asc" | "target-asc" | "target-desc";
-type FilterStatus = "all" | "completed" | "running" | "failed";
+type FilterStatus = "all" | "pending" | "completed" | "running" | "failed";
 
 const History = () => {
   const { user, loading } = useAuth();
@@ -101,7 +95,7 @@ const History = () => {
       case "failed":
         return <Badge variant="destructive">Failed</Badge>;
       default:
-        return <Badge variant="secondary">Pending</Badge>;
+        return <Badge variant="secondary">Waiting</Badge>;
     }
   };
 
@@ -131,7 +125,7 @@ const History = () => {
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <h1 className="text-2xl font-bold font-mono text-foreground">
-              Scan <span className="text-primary">History</span>
+              Scan <span className="text-brand">History</span>
             </h1>
             <p className="text-sm text-muted-foreground mt-1">
               View and manage your past reconnaissance scans
@@ -147,34 +141,32 @@ const History = () => {
           <div className="flex items-center gap-2 w-full sm:w-auto">
             <Filter className="h-4 w-4 text-muted-foreground" />
             <Select
+              aria-label="Filter by status"
               value={filterStatus}
-              onValueChange={(value: FilterStatus) => setFilterStatus(value)}
-            >
-              <SelectTrigger className="w-[180px]">
-                <SelectValue placeholder="Filter by status" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Statuses</SelectItem>
-                <SelectItem value="completed">Completed</SelectItem>
-                <SelectItem value="running">Running</SelectItem>
-                <SelectItem value="failed">Failed</SelectItem>
-              </SelectContent>
-            </Select>
+              onValueChange={setFilterStatus}
+              options={[
+                { value: "all", label: "All Statuses" },
+                { value: "completed", label: "Completed" },
+                { value: "pending", label: "Waiting" },
+                { value: "running", label: "Running" },
+                { value: "failed", label: "Failed" },
+              ]}
+            />
           </div>
 
           <div className="flex items-center gap-2 w-full sm:w-auto">
             <ArrowUpDown className="h-4 w-4 text-muted-foreground" />
-            <Select value={sortBy} onValueChange={(value: SortOption) => setSortBy(value)}>
-              <SelectTrigger className="w-[180px]">
-                <SelectValue placeholder="Sort by" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="date-desc">Newest First</SelectItem>
-                <SelectItem value="date-asc">Oldest First</SelectItem>
-                <SelectItem value="target-asc">Target (A-Z)</SelectItem>
-                <SelectItem value="target-desc">Target (Z-A)</SelectItem>
-              </SelectContent>
-            </Select>
+            <Select
+              aria-label="Sort by"
+              value={sortBy}
+              onValueChange={setSortBy}
+              options={[
+                { value: "date-desc", label: "Newest First" },
+                { value: "date-asc", label: "Oldest First" },
+                { value: "target-asc", label: "Target (A-Z)" },
+                { value: "target-desc", label: "Target (Z-A)" },
+              ]}
+            />
           </div>
 
           <div className="ml-auto text-sm text-muted-foreground">
@@ -184,8 +176,8 @@ const History = () => {
 
         {filteredAndSortedScans.length === 0 ? (
           <Card className="p-12 text-center border-border/50 bg-card/30">
-            <Globe className="h-12 w-12 text-primary/30 mx-auto mb-4" />
-            <h3 className="text-lg font-mono text-foreground">No scans found</h3>
+            <Globe className="h-12 w-12 text-brand/30 mx-auto mb-4" />
+            <h2 className="text-lg font-mono text-foreground">No scans found</h2>
             <p className="text-sm text-muted-foreground mt-2">
               {scans.length === 0
                 ? "Start your first reconnaissance scan to see results here"
@@ -202,14 +194,15 @@ const History = () => {
             {filteredAndSortedScans.map((scan) => (
               <Card
                 key={scan.id}
-                className="p-6 border-border/50 bg-card/30 backdrop-blur-sm hover:bg-card/50 transition-colors"
+                className="p-6 border-border/50 bg-card/30 backdrop-blur-xs hover:bg-card/50 transition-colors"
                 onClick={() => handleViewDetails(scan)}
               >
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                   <div className="space-y-2">
                     <div className="flex items-center gap-3">
-                      <Globe className="h-5 w-5 text-primary" />
-                      <span
+                      <Globe className="h-5 w-5 text-brand" />
+                      <button
+                        type="button"
                         className="font-mono text-lg text-foreground hover:underline cursor-pointer"
                         onClick={(e) => {
                           e.stopPropagation();
@@ -217,7 +210,7 @@ const History = () => {
                         }}
                       >
                         {scan.target_domain}
-                      </span>
+                      </button>
                       {getStatusBadge(scan.status)}
                     </div>
                     <div className="flex items-center gap-4 text-xs text-muted-foreground">
@@ -254,7 +247,7 @@ const History = () => {
                           <div className="text-xs text-muted-foreground">Anomalies</div>
                         </div>
                         <div className="text-center hidden sm:block">
-                          <div className="font-mono font-bold text-accent">
+                          <div className="font-mono font-bold text-warning">
                             {scan.takeover_vulnerable}
                           </div>
                           <div className="text-xs text-muted-foreground">Takeover</div>
@@ -278,6 +271,7 @@ const History = () => {
                       <Button
                         variant="ghost"
                         size="icon"
+                        aria-label={`Delete scan of ${scan.target_domain}`}
                         onClick={(e) => {
                           e.stopPropagation();
                           deleteScan(scan.id);

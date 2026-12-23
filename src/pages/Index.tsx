@@ -35,17 +35,12 @@ const ScanComparison = lazy(() =>
 const AIAssistant = lazy(() =>
   import("@/components/dashboard/AIAssistant").then((module) => ({ default: module.AIAssistant }))
 );
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Select } from "@/components/ui/select";
 import { useScans } from "@/hooks/useScans";
 import { useAuth } from "@/hooks/useAuth";
 import { fetchScans } from "@/lib/scans";
-import { FilterOptions, ViewMode, defaultScanResult, ScanOptions } from "@/types/subdomain";
+import { Link } from "react-router-dom";
+import { FilterOptions, defaultScanResult, ScanOptions } from "@/types/subdomain";
 import {
   Globe,
   Activity,
@@ -72,7 +67,6 @@ const Index = () => {
     loadPreviousScan,
     clearResults,
   } = useScans();
-  const [viewMode, setViewMode] = useState<ViewMode>("table");
   const [filters, setFilters] = useState<FilterOptions>({
     activeOnly: false,
     anomaliesOnly: false,
@@ -138,7 +132,8 @@ const Index = () => {
     <div className="min-h-screen bg-background">
       <Header />
 
-      <main className="container mx-auto px-6 py-8 space-y-8">
+      <main id="main" className="container px-6 py-8 space-y-8">
+        <h1 className="sr-only">CyberEye scan</h1>
         {/* Scan Input */}
         <ScanInput onScan={handleScan} isScanning={isScanning} />
 
@@ -146,32 +141,35 @@ const Index = () => {
         {!authLoading && !user && (
           <div className="text-center py-8 space-y-4">
             <div className="flex items-center justify-center gap-3 text-muted-foreground">
-              <Shield className="h-8 w-8 text-primary/50" />
-              <p className="text-sm font-mono">Sign in to run a scan</p>
+              <Shield className="h-8 w-8 text-brand/50" />
+              <p className="text-sm font-mono">
+                <Link to="/auth" className="text-brand underline underline-offset-4">
+                  Sign in
+                </Link>{" "}
+                to run a scan
+              </p>
             </div>
           </div>
         )}
 
         {/* Previous Scans Selector */}
         {user && recentScans.length > 0 && !isScanning && (
-          <Card className="p-4 border-border/50 bg-card/30 backdrop-blur-sm">
-            <div className="flex items-center gap-4">
+          <Card className="p-4 border-border/50 bg-card/30 backdrop-blur-xs">
+            <div className="flex flex-wrap items-center gap-4">
               <div className="flex items-center gap-2 text-sm text-muted-foreground">
                 <History className="h-4 w-4" />
                 <span>Load Previous Scan:</span>
               </div>
-              <Select value={selectedPreviousScan} onValueChange={handleLoadPreviousScan}>
-                <SelectTrigger className="w-[300px] bg-background/50">
-                  <SelectValue placeholder="Select a previous scan..." />
-                </SelectTrigger>
-                <SelectContent>
-                  {recentScans.map((scan) => (
-                    <SelectItem key={scan.id} value={scan.id}>
-                      {scan.target_domain} - {new Date(scan.created_at).toLocaleDateString()}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Select
+                aria-label="Previous scan"
+                value={selectedPreviousScan}
+                onValueChange={handleLoadPreviousScan}
+                placeholder="Select a previous scan..."
+                options={recentScans.map((scan) => ({
+                  value: scan.id,
+                  label: `${scan.target_domain} - ${new Date(scan.created_at).toLocaleDateString()}`,
+                }))}
+              />
               {scanResult && (
                 <Button variant="ghost" size="sm" onClick={clearResults}>
                   <RefreshCw className="h-4 w-4 mr-2" />
@@ -233,7 +231,7 @@ const Index = () => {
             <StatsCard
               title="Takeover Risk"
               value={currentScanResult.takeoverVulnerable}
-              subtitle="Vulnerable to takeover"
+              subtitle="With evidence"
               icon={Shield}
               variant="destructive"
             />
@@ -243,15 +241,13 @@ const Index = () => {
         {/* Results Section */}
         {!isScanning && hasResults && (
           <div className="space-y-4 animate-slide-up">
-            <div className="flex flex-col lg:flex-row gap-4">
-              <div className="flex-1">
-                <FilterBar
-                  filters={filters}
-                  onChange={setFilters}
-                  resultCount={filteredSubdomains.length}
-                />
-              </div>
-              <div className="flex items-center gap-2">
+            <FilterBar
+              filters={filters}
+              onChange={setFilters}
+              resultCount={filteredSubdomains.length}
+            />
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="flex flex-wrap items-center gap-2">
                 <Suspense fallback={<Skeleton className="h-10 w-32" />}>
                   <AIAssistant
                     domain={currentScanResult.targetDomain}
@@ -269,29 +265,25 @@ const Index = () => {
               </Suspense>
             </div>
 
-            <Tabs
-              defaultValue="table"
-              className="w-full"
-              onValueChange={(v) => setViewMode(v as ViewMode)}
-            >
-              <TabsList className="bg-card/50 border border-border/50">
+            <Tabs defaultValue="table" className="w-full">
+              <TabsList className="h-auto max-w-full flex-wrap bg-card/50 border border-border/50">
                 <TabsTrigger
                   value="table"
-                  className="data-[state=active]:bg-primary/10 data-[state=active]:text-primary"
+                  className="data-[state=active]:bg-primary/10 data-[state=active]:text-brand"
                 >
                   <Table className="h-4 w-4 mr-2" />
                   Table View
                 </TabsTrigger>
                 <TabsTrigger
                   value="graph"
-                  className="data-[state=active]:bg-primary/10 data-[state=active]:text-primary"
+                  className="data-[state=active]:bg-primary/10 data-[state=active]:text-brand"
                 >
                   <Share2 className="h-4 w-4 mr-2" />
                   Graph View
                 </TabsTrigger>
                 <TabsTrigger
                   value="json"
-                  className="data-[state=active]:bg-primary/10 data-[state=active]:text-primary"
+                  className="data-[state=active]:bg-primary/10 data-[state=active]:text-brand"
                 >
                   <Code className="h-4 w-4 mr-2" />
                   Raw JSON
@@ -324,7 +316,7 @@ const Index = () => {
         {!isScanning && !hasResults && (
           <div className="text-center py-16 space-y-4">
             <div className="relative inline-block">
-              <Globe className="h-16 w-16 text-primary/30 mx-auto animate-float" />
+              <Globe className="h-16 w-16 text-brand/30 mx-auto animate-float" />
               <div className="absolute -top-2 -right-2 h-4 w-4 bg-primary/50 rounded-full animate-pulse" />
             </div>
             <h2 className="text-xl font-mono text-foreground">
@@ -333,7 +325,7 @@ const Index = () => {
             <p className="text-muted-foreground max-w-md mx-auto">
               {foundNothing
                 ? `The scan of ${currentScanResult.targetDomain} finished and found no subdomains.`
-                : "Enter a domain that you own or have permission to test."}
+                : "Choose one of your verified domains."}
             </p>
           </div>
         )}
@@ -342,8 +334,10 @@ const Index = () => {
       <footer className="border-t border-border py-6 mt-auto">
         <div className="container mx-auto px-6">
           <div className="flex items-center justify-between text-xs text-muted-foreground font-mono">
-            <span>CYBEREYE v2.1.0</span>
-            <span>Scan only domains you own or have permission to test</span>
+            <span>CYBEREYE v{__APP_VERSION__}</span>
+            <Link to="/status" className="underline underline-offset-4">
+              Status
+            </Link>
           </div>
         </div>
       </footer>

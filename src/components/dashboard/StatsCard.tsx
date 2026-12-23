@@ -21,14 +21,14 @@ const variantStyles = {
     value: "text-foreground",
   },
   primary: {
-    card: "border-primary/30 hover:border-primary/50 hover:shadow-[0_0_30px_hsl(var(--primary)/0.15)]",
-    icon: "bg-primary/10 text-primary",
-    value: "text-primary text-glow",
+    card: "border-primary/30 hover:border-primary/50 hover:shadow-[0_0_30px_--alpha(var(--color-primary)/0.15)]",
+    icon: "bg-primary/10 text-brand",
+    value: "text-brand",
   },
   warning: {
-    card: "border-accent/30 hover:border-accent/50 hover:shadow-[0_0_30px_hsl(var(--accent)/0.15)]",
-    icon: "bg-accent/10 text-accent",
-    value: "text-accent text-glow-accent",
+    card: "border-warning/30 hover:border-warning/50 hover:shadow-[0_0_30px_--alpha(var(--color-warning)/0.15)]",
+    icon: "bg-warning/10 text-warning",
+    value: "text-warning",
   },
   destructive: {
     card: "border-destructive/30 hover:border-destructive/50",
@@ -36,7 +36,7 @@ const variantStyles = {
     value: "text-destructive",
   },
   info: {
-    card: "border-info/30 hover:border-info/50 hover:shadow-[0_0_30px_hsl(var(--info)/0.15)]",
+    card: "border-info/30 hover:border-info/50 hover:shadow-[0_0_30px_--alpha(var(--color-info)/0.15)]",
     icon: "bg-info/10 text-info",
     value: "text-info",
   },

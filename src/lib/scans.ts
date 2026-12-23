@@ -1,11 +1,20 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
-import type { ScanResult, Subdomain } from "@/types/subdomain";
+import type { ScanOptions, ScanResult, Subdomain } from "@/types/subdomain";
 
 export type ScanRow = Database["public"]["Tables"]["scans"]["Row"];
 type SubdomainRow = Database["public"]["Tables"]["subdomains"]["Row"];
 
+export type DomainRow = Database["public"]["Tables"]["domains"]["Row"];
+
 const PAGE_SIZE = 1000;
+
+const REQUEST_ERRORS: Record<string, string> = {
+  not_signed_in: "Please sign in again.",
+  domain_not_verified: "Prove that you control this domain first, on the Domains page.",
+  too_many_waiting: "You already have three scans waiting or running.",
+  quota_exceeded: "You have reached the limit of 10 scans an hour. Please try again later.",
+};
 
 export function toSubdomain(row: SubdomainRow): Subdomain {
   return {
@@ -23,12 +32,12 @@ export function toSubdomain(row: SubdomainRow): Subdomain {
     anomalyReason: row.anomaly_reason,
     takeoverVulnerable: row.takeover_vulnerable ?? false,
     takeoverType: row.takeover_type,
+    takeoverEvidence: row.takeover_evidence,
     cnameRecord: row.cname_record,
     dnsRecords: (row.dns_records ?? {}) as Subdomain["dnsRecords"],
     firstSeen: row.first_seen ?? row.created_at,
     lastSeen: row.last_seen ?? row.created_at,
     waybackUrls: row.wayback_urls ?? [],
-    ports: (row.ports ?? []) as unknown as Subdomain["ports"],
   };
 }
 
@@ -77,6 +86,35 @@ export async function fetchScans(options: { completedOnly?: boolean; limit?: num
   if (options.completedOnly) query = query.eq("status", "completed");
   if (options.limit) query = query.limit(options.limit);
   const { data, error } = await query;
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+export async function fetchDomains(): Promise<DomainRow[]> {
+  const { data, error } = await supabase.from("domains").select("*").order("name");
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+/** Puts a scan into the queue and returns its ID. */
+export async function requestScan(domain: string, options: ScanOptions): Promise<string> {
+  const { data, error } = await supabase.rpc("request_scan", {
+    p_domain: domain,
+    p_options: { ...options },
+  });
+  if (error) throw new Error(REQUEST_ERRORS[error.message] ?? error.message);
+  return data;
+}
+
+/** The scan that is waiting or running, if there is one. */
+export async function fetchActiveScan(): Promise<ScanRow | null> {
+  const { data, error } = await supabase
+    .from("scans")
+    .select("*")
+    .in("status", ["pending", "running"])
+    .order("created_at")
+    .limit(1)
+    .maybeSingle();
   if (error) throw new Error(error.message);
   return data;
 }

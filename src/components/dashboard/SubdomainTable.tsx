@@ -9,7 +9,6 @@ import {
   ExternalLink,
   AlertTriangle,
   Cloud,
-  Server,
   Shield,
   Globe,
 } from "lucide-react";
@@ -55,7 +54,7 @@ export function SubdomainTable({ subdomains }: SubdomainTableProps) {
     return sortOrder === "asc" ? comparison : -comparison;
   });
 
-  const SortIcon = ({ column }: { column: SortKey }) =>
+  const sortIcon = (column: SortKey) =>
     sortKey === column ? (
       sortOrder === "asc" ? (
         <ChevronUp className="h-3 w-3" />
@@ -64,7 +63,7 @@ export function SubdomainTable({ subdomains }: SubdomainTableProps) {
       )
     ) : null;
 
-  const getStatusColor = (status: string) => {
+  const getStatusColor = (status: Subdomain["status"]) => {
     switch (status) {
       case "active":
         return "success";
@@ -77,12 +76,12 @@ export function SubdomainTable({ subdomains }: SubdomainTableProps) {
 
   const getRiskColor = (score: number) => {
     if (score >= 70) return "text-destructive";
-    if (score >= 40) return "text-accent";
+    if (score >= 40) return "text-warning";
     return "text-success";
   };
 
   return (
-    <Card className="border-border/50 bg-card/30 backdrop-blur-sm overflow-hidden">
+    <Card className="border-border/50 bg-card/30 backdrop-blur-xs overflow-hidden">
       <div className="overflow-x-auto">
         <table className="w-full">
           <thead>
@@ -95,13 +94,19 @@ export function SubdomainTable({ subdomains }: SubdomainTableProps) {
               ].map(({ key, label }) => (
                 <th
                   key={key}
-                  className="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider cursor-pointer hover:text-foreground transition-colors"
-                  onClick={() => handleSort(key)}
+                  className="px-4 py-3 text-left text-xs font-medium text-muted-foreground"
+                  aria-sort={
+                    sortKey === key ? (sortOrder === "asc" ? "ascending" : "descending") : "none"
+                  }
                 >
-                  <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    className="flex items-center gap-1 uppercase tracking-wider hover:text-foreground transition-colors"
+                    onClick={() => handleSort(key)}
+                  >
                     {label}
-                    <SortIcon column={key} />
-                  </div>
+                    {sortIcon(key)}
+                  </button>
                 </th>
               ))}
               <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
@@ -128,7 +133,13 @@ export function SubdomainTable({ subdomains }: SubdomainTableProps) {
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-2">
                       <Globe className="h-4 w-4 text-muted-foreground" />
-                      <span className="font-mono text-sm text-foreground">{subdomain.name}</span>
+                      <button
+                        type="button"
+                        className="font-mono text-sm text-foreground text-left"
+                        aria-expanded={expandedRow === subdomain.id}
+                      >
+                        {subdomain.name}
+                      </button>
                     </div>
                     {subdomain.ipAddresses.length > 0 && (
                       <span className="text-xs text-muted-foreground font-mono ml-6">
@@ -137,9 +148,7 @@ export function SubdomainTable({ subdomains }: SubdomainTableProps) {
                     )}
                   </td>
                   <td className="px-4 py-3">
-                    <Badge variant={getStatusColor(subdomain.status) as any}>
-                      {subdomain.status}
-                    </Badge>
+                    <Badge variant={getStatusColor(subdomain.status)}>{subdomain.status}</Badge>
                     {(subdomain.httpStatus || subdomain.httpsStatus) && (
                       <span className="ml-2 text-xs text-muted-foreground font-mono">
                         HTTP {subdomain.httpsStatus || subdomain.httpStatus}
@@ -158,7 +167,7 @@ export function SubdomainTable({ subdomains }: SubdomainTableProps) {
                             subdomain.riskScore >= 70
                               ? "bg-destructive"
                               : subdomain.riskScore >= 40
-                                ? "bg-accent"
+                                ? "bg-warning"
                                 : "bg-success"
                           )}
                           style={{ width: `${subdomain.riskScore}%` }}
@@ -186,26 +195,48 @@ export function SubdomainTable({ subdomains }: SubdomainTableProps) {
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-1">
                       {subdomain.isAnomaly && (
-                        <AlertTriangle className="h-4 w-4 text-destructive" />
+                        <AlertTriangle
+                          className="h-4 w-4 text-destructive"
+                          role="img"
+                          aria-label="Anomaly"
+                        />
                       )}
-                      {subdomain.cloudProvider && <Cloud className="h-4 w-4 text-info" />}
-                      {subdomain.takeoverVulnerable && <Shield className="h-4 w-4 text-accent" />}
+                      {subdomain.cloudProvider && (
+                        <Cloud className="h-4 w-4 text-info" role="img" aria-label="Cloud asset" />
+                      )}
+                      {subdomain.takeoverVulnerable && (
+                        <Shield
+                          className="h-4 w-4 text-warning"
+                          role="img"
+                          aria-label="Takeover risk"
+                        />
+                      )}
                     </div>
                   </td>
                   <td className="px-4 py-3 text-right">
-                    <Button variant="ghost" size="icon" className="h-8 w-8">
-                      <ExternalLink className="h-4 w-4" />
-                    </Button>
+                    {subdomain.status === "active" && (
+                      <Button variant="ghost" size="icon" className="h-8 w-8" asChild>
+                        <a
+                          href={`${subdomain.httpsStatus ? "https" : "http"}://${subdomain.name}/`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label={`Open ${subdomain.name}`}
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <ExternalLink className="h-4 w-4" />
+                        </a>
+                      </Button>
+                    )}
                   </td>
                 </tr>
                 {expandedRow === subdomain.id && (
                   <tr key={`${subdomain.id}-expanded`} className="bg-secondary/10">
                     <td colSpan={7} className="px-4 py-4">
-                      <div className="grid grid-cols-3 gap-6 text-sm animate-fade-in">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm animate-fade-in">
                         <div className="space-y-2">
-                          <h4 className="text-xs font-medium text-muted-foreground uppercase">
+                          <h3 className="text-xs font-medium text-muted-foreground uppercase">
                             DNS Records
-                          </h4>
+                          </h3>
                           <div className="space-y-1">
                             {subdomain.ipAddresses.map((ip, i) => (
                               <div key={i} className="flex items-center gap-2 font-mono text-xs">
@@ -228,26 +259,9 @@ export function SubdomainTable({ subdomains }: SubdomainTableProps) {
                           </div>
                         </div>
                         <div className="space-y-2">
-                          <h4 className="text-xs font-medium text-muted-foreground uppercase">
-                            Open Ports
-                          </h4>
-                          <div className="flex flex-wrap gap-1">
-                            {subdomain.ports.map((portInfo, i) => (
-                              <Badge key={i} variant="cyber" className="font-mono">
-                                {portInfo.port}/{portInfo.service}
-                              </Badge>
-                            ))}
-                            {subdomain.ports.length === 0 && (
-                              <span className="text-xs text-muted-foreground">
-                                No ports detected
-                              </span>
-                            )}
-                          </div>
-                        </div>
-                        <div className="space-y-2">
-                          <h4 className="text-xs font-medium text-muted-foreground uppercase">
+                          <h3 className="text-xs font-medium text-muted-foreground uppercase">
                             Details
-                          </h4>
+                          </h3>
                           <div className="space-y-1 text-xs">
                             {subdomain.server && (
                               <div className="flex justify-between">
@@ -272,6 +286,11 @@ export function SubdomainTable({ subdomains }: SubdomainTableProps) {
                                 <span className="text-muted-foreground">Takeover Risk:</span>
                                 <Badge variant="destructive">{subdomain.takeoverType}</Badge>
                               </div>
+                            )}
+                            {subdomain.takeoverEvidence && (
+                              <p className="break-words text-muted-foreground">
+                                {subdomain.takeoverEvidence}
+                              </p>
                             )}
                             {subdomain.anomalyReason && (
                               <div className="flex justify-between">

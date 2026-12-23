@@ -1,71 +1,84 @@
 # CyberEye
 
-CyberEye finds the public subdomains of a domain and checks what each one exposes. It is a React app with a Supabase backend.
+[![CI](https://github.com/Mrutyunjaya98Gouda/CyberEye/actions/workflows/ci.yml/badge.svg)](https://github.com/Mrutyunjaya98Gouda/CyberEye/actions/workflows/ci.yml)
 
-**Scan only domains that you own or have written permission to test.** A scan sends DNS and web requests to the target. Unauthorised scanning may be illegal where you live.
+CyberEye finds the public subdomains of a domain **that you have proved to control**, checks what each one exposes, and shows the evidence for each takeover risk that it reports. It is a React app with a Supabase backend that you host yourself.
 
-## What it does
+**Status: beta.** The open points are in [docs/READINESS.md](docs/READINESS.md). There has been no independent security review.
 
-| Feature             | How it works                                                                                                                 |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| Subdomain discovery | Certificate Transparency logs (crt.sh), a list of about 280 common names, and variations of nine base names                  |
-| Wildcard DNS        | Detected first, so guessed names that match a wildcard are not reported                                                      |
-| Web check           | One HTTPS request per name, or HTTP if HTTPS fails, following up to three redirects                                          |
-| Technology hints    | Response headers and cookies                                                                                                 |
-| Takeover risk       | Reported only if a CNAME points to a known service **and** that service says the name is unclaimed                           |
-| Risk score          | A fixed formula in [`detection.ts`](supabase/functions/_shared/detection.ts). It sets a review order and is not a CVSS score |
-| Reports             | Table, graph, JSON, CSV, Markdown, PDF, and comparison of two scans                                                          |
-| AI suggestions      | Optional. Needs an OpenAI key on the server. Suggestions are guesses and are labelled that way                               |
+![A finished scan of a test domain](docs/scan.png)
 
-It does **not** scan ports, contact IPv6 addresses, test for vulnerabilities, or run on a schedule.
+## Try it on your computer
 
-If the backend is unavailable, the app shows an error. It never shows sample data. A scan that reaches its time limit is marked as incomplete.
-
-## Security model
-
-- Row level security limits every user to their own scans. Users cannot write results.
-- The scan function checks the user's token, and then `claim_scan()` checks ownership, allows one running scan per user, and limits each user to 10 scans an hour.
-- The function connects only to an address it has already checked. It refuses private and reserved addresses, and repeats the check at every redirect.
-- The domain comes from the database, not from the request.
-
-**Known limits:** CyberEye does not yet ask for proof that you own a domain. Anyone who can sign up can scan, so restrict sign-ups on a public deployment.
-
-## Run it
-
-You need Node.js 20.19 or later and a [Supabase](https://supabase.com) project.
+You need Linux (or macOS, which is not tested), Docker, Node.js 20.19 or later, and `openssl`. No account is needed.
 
 ```bash
 npm ci
-cp .env.example .env    # add your project URL and publishable key
-npx supabase@3 login
-npx supabase@3 link
-npx supabase@3 db push --remote    # without --remote it changes only a local database
-npx supabase@3 functions deploy subdomain-scan ai-predict
-npm run dev             # http://localhost:8080
+npm ci --prefix tools
+npm run local
+npm run dev
 ```
 
-For AI suggestions: `npx supabase@3 secrets set OPENAI_API_KEY=...`
+Open <http://localhost:8080> and sign up. The confirmation mail does not leave your computer: read it at <http://127.0.0.1:54324>. Then add your domain, create the TXT record that CyberEye shows, and start a scan.
 
-**Upgrading from 2.0?** Run `db push --remote` before you deploy the functions. Version 2.0 had two policies that let anyone read and change every scan, and this update removes them. It also stored passwords from its offline accounts in the browser as plain text. The app deletes them on its next start, but anyone who reused such a password should change it.
+To run it for other people, follow [docs/OPERATIONS.md](docs/OPERATIONS.md).
 
-## Tests
+## What it does
 
-```bash
-npm test                  # user interface
-npm run test:functions    # scan engine and request handling (needs Deno 2)
-npm run test:database     # access rules on a real PostgreSQL server (uses PG* variables)
+| Feature             | How it works                                                                                                                                                                                                 |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Proof of control    | A TXT record at `_cybereye-challenge.<domain>` with a random token for each user. Two DNS services must agree. It is read again before every scan                                                            |
+| Subdomain discovery | Certificate logs (crt.sh, or Cert Spotter if crt.sh fails), about 280 common names, and variations of nine names                                                                                             |
+| Wildcard DNS        | Detected first, so guessed names that match a wildcard are not reported                                                                                                                                      |
+| Web check           | One HTTPS request per name, or HTTP if HTTPS fails. Redirects are followed only inside the domain                                                                                                            |
+| Takeover risk       | Reported only with evidence: the name leads to a known service **and** the reply is that service's page for unclaimed names, or the name leads to something that does not exist and that anyone may register |
+| Queue               | Scans wait in the database. If a worker stops, another one starts the scan again                                                                                                                             |
+| Your data           | Scans are deleted after 90 days, or after 1 to 365 days if you choose. You can delete your account and see your usage                                                                                        |
+| Reports             | Table, graph, JSON, CSV, Markdown, PDF, HTML, and a comparison of two scans                                                                                                                                  |
+| AI suggestions      | Optional, off without a key. Suggestions are guesses and are labelled that way                                                                                                                               |
+
+The risk score is a fixed formula in [`detection.ts`](supabase/functions/_shared/detection.ts). It gives an order for reading and is not a CVSS score.
+
+## What it does not do
+
+- It does not scan ports, contact IPv6 addresses, test for vulnerabilities or run on a schedule.
+- It does not find every subdomain. Tools with dozens of sources, such as subfinder and Amass, find more.
+- It does not check NS or MX records for takeovers, or takeovers through a wildcard record. baddns does.
+- A reported takeover risk is a sign and not a proof. CyberEye never tries to claim a name, and some services ask a new owner for proof.
+- Its only log of actions is the usage list. There are no teams or roles.
+- It does not protect against somebody who controls the DNS of your domain, because DNS is the proof.
+- "Unknown" and "incomplete" mean what they say. CyberEye does not fill gaps with guesses or sample data.
+
+[docs/COMPARISON.md](docs/COMPARISON.md) compares CyberEye with other tools, with measurements and with the points where they are stronger.
+
+## How it fits together
+
+```mermaid
+flowchart LR
+  user([Browser]) -->|static files| web[Web container<br>nginx]
+  user -->|sign-in, own rows| api[(Supabase:<br>Auth, Postgres<br>with row level security)]
+  user -->|add and verify a domain,<br>wake the worker| fn[Edge functions]
+  cron[pg_cron<br>every minute] -->|wake the worker| fn
+  api --- cron
+  fn -->|claim a scan, keep the lease,<br>save the results at once| api
+  fn -->|TXT, A, AAAA, CNAME| dns[Google and<br>Cloudflare DNS]
+  fn -->|names| logs[Certificate logs,<br>web archive]
+  fn -->|GET, public IPv4 only| target[The verified domain]
 ```
 
-## Layout
+## Documents
 
-```
-src/                            React app
-supabase/functions/_shared/     Scan engine: addresses, DNS and HTTP, detection
-supabase/functions/*/           Request handlers
-supabase/migrations/            Tables, access rules, quotas
-supabase/tests/                 Access rule tests
-```
+|                                         |                                                                           |
+| --------------------------------------- | ------------------------------------------------------------------------- |
+| [OPERATIONS.md](docs/OPERATIONS.md)     | Set-up, every setting, health, backup, upgrade, rollback, troubleshooting |
+| [THREAT_MODEL.md](docs/THREAT_MODEL.md) | What is protected against whom, and the test for each promise             |
+| [READINESS.md](docs/READINESS.md)       | The release gates, with the evidence for each                             |
+| [COMPARISON.md](docs/COMPARISON.md)     | Other tools, and a benchmark that you can run                             |
+| [DECISIONS.md](docs/DECISIONS.md)       | Why it is built this way                                                  |
+| [SECURITY.md](SECURITY.md)              | How to report a fault                                                     |
+| [CONTRIBUTING.md](CONTRIBUTING.md)      | Tests and layout                                                          |
+| [CHANGELOG.md](CHANGELOG.md)            | Changes, and what to do when you upgrade                                  |
 
 ## License
 
-MIT
+[MIT](LICENSE)

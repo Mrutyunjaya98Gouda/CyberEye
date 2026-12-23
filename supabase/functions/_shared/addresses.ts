@@ -1,4 +1,5 @@
 // Decides which names and addresses the scanner may contact.
+import { getDomain } from "npm:tldts@7.6.10";
 
 const DOMAIN_REGEX =
   /^(?=.{1,253}$)(?!-)[a-z0-9-]{1,63}(?<!-)(\.(?!-)[a-z0-9-]{1,63}(?<!-))*\.(?:[a-z]{2,63}|xn--[a-z0-9-]{2,59})$/;
@@ -44,10 +45,20 @@ export function isValidDomain(domain: string): { valid: boolean; error?: string 
   if (INTERNAL_SUFFIXES.some((suffix) => name.endsWith(suffix))) {
     return { valid: false, error: "Internal/local domains are not allowed for scanning." };
   }
-  if (!DOMAIN_REGEX.test(name)) {
+  // The second check refuses broken international names, which no URL can hold.
+  if (!DOMAIN_REGEX.test(name) || !URL.canParse(`https://${name}/`)) {
     return { valid: false, error: "Invalid domain format. Please provide a valid domain name." };
   }
   return { valid: true };
+}
+
+/**
+ * Refuses names under which other people register their own names, such as
+ * "co.uk" or "github.io". Nobody can own the names below them. The list comes
+ * with the tldts package and includes the private section.
+ */
+export function isPublicSuffix(domain: string): boolean {
+  return getDomain(domain, { allowPrivateDomains: true }) === null;
 }
 
 export function isSubdomainOf(name: string, domain: string): boolean {
@@ -93,4 +104,9 @@ export function isPublicIPv4(ip: string): boolean {
     const size = 2 ** (32 - bits);
     return Math.floor(value / size) === Math.floor(toNumber(base)! / size);
   });
+}
+
+/** The part of a name that somebody registers, such as "example.co.uk". */
+export function registeredDomain(name: string): string | null {
+  return getDomain(name);
 }

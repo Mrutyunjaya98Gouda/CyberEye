@@ -95,18 +95,19 @@ export function AIAssistant({ domain, subdomains, onPredictionsReady }: AIAssist
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
         <Button variant="outline" size="sm" className="border-primary/30 hover:border-primary">
-          <Brain className="h-4 w-4 mr-2 text-primary" />
+          <Brain className="h-4 w-4 mr-2 text-brand" />
           AI Assistant
         </Button>
       </DialogTrigger>
       <DialogContent className="bg-card border-border max-w-2xl max-h-[85vh]">
         <DialogHeader>
-          <DialogTitle className="text-primary font-mono flex items-center gap-2">
+          <DialogTitle className="text-brand font-mono flex items-center gap-2">
             <Sparkles className="h-5 w-5" />
             AI Reconnaissance Assistant
           </DialogTitle>
           <DialogDescription>
-            Suggestions from a language model. They are guesses, so check them before acting.
+            Suggestions from a language model. They are guesses, so check them before acting. The
+            names in this list are sent to the AI provider of this server.
           </DialogDescription>
         </DialogHeader>
 
@@ -128,7 +129,7 @@ export function AIAssistant({ domain, subdomains, onPredictionsReady }: AIAssist
 
           <TabsContent value="predict" className="mt-4 space-y-4">
             <Card className="p-4 bg-muted/20 border-border">
-              <h4 className="font-medium mb-2">Subdomain Suggestions</h4>
+              <h3 className="font-medium mb-2">Subdomain Suggestions</h3>
               <p className="text-sm text-muted-foreground mb-4">
                 AI will analyze patterns from {existingNames.length} discovered subdomains and
                 predict likely additional targets for {domain}.
@@ -150,10 +151,10 @@ export function AIAssistant({ domain, subdomains, onPredictionsReady }: AIAssist
 
             {predictions.length > 0 && (
               <Card className="p-4 bg-muted/20 border-border">
-                <h4 className="font-mono text-sm text-accent-green mb-3">
+                <h3 className="font-mono text-sm text-accent-green mb-3">
                   {predictions.length} suggested names (not checked)
-                </h4>
-                <ScrollArea className="h-60">
+                </h3>
+                <ScrollArea aria-label="Predicted names" className="h-60">
                   <div className="flex flex-wrap gap-2">
                     {predictions.map((pred, i) => (
                       <Badge
@@ -172,7 +173,7 @@ export function AIAssistant({ domain, subdomains, onPredictionsReady }: AIAssist
 
           <TabsContent value="analyze" className="mt-4 space-y-4">
             <Card className="p-4 bg-muted/20 border-border">
-              <h4 className="font-medium mb-2">Security Analysis</h4>
+              <h3 className="font-medium mb-2">Security Analysis</h3>
               <p className="text-sm text-muted-foreground mb-4">
                 AI will analyze your attack surface and identify security concerns.
               </p>
@@ -195,7 +196,7 @@ export function AIAssistant({ domain, subdomains, onPredictionsReady }: AIAssist
               <div className="space-y-4 animate-fade-in">
                 <Card className="p-4 bg-muted/20 border-border">
                   <div className="flex items-center justify-between mb-3">
-                    <h4 className="font-mono text-sm">Risk Assessment</h4>
+                    <h3 className="font-mono text-sm">Risk Assessment</h3>
                     <Badge className={getRiskBadge(analysis.riskLevel)}>
                       {analysis.riskLevel.toUpperCase()}
                     </Badge>
@@ -205,8 +206,8 @@ export function AIAssistant({ domain, subdomains, onPredictionsReady }: AIAssist
 
                 {analysis.findings && analysis.findings.length > 0 && (
                   <Card className="p-4 bg-muted/20 border-border">
-                    <h4 className="font-mono text-sm mb-3">Findings</h4>
-                    <ScrollArea className="h-48">
+                    <h3 className="font-mono text-sm mb-3">Findings</h3>
+                    <ScrollArea aria-label="Findings" className="h-48">
                       <div className="space-y-3">
                         {analysis.findings.map((finding, i) => (
                           <div
@@ -237,7 +238,7 @@ export function AIAssistant({ domain, subdomains, onPredictionsReady }: AIAssist
 
           <TabsContent value="recommend" className="mt-4 space-y-4">
             <Card className="p-4 bg-muted/20 border-border">
-              <h4 className="font-medium mb-2">Security Recommendations</h4>
+              <h3 className="font-medium mb-2">Security Recommendations</h3>
               <p className="text-sm text-muted-foreground mb-4">
                 Get AI-powered recommendations for securing your attack surface.
               </p>
@@ -258,10 +259,10 @@ export function AIAssistant({ domain, subdomains, onPredictionsReady }: AIAssist
 
             {recommendations.length > 0 && (
               <Card className="p-4 bg-muted/20 border-border">
-                <h4 className="font-mono text-sm text-accent-blue mb-3">
+                <h3 className="font-mono text-sm text-accent-blue mb-3">
                   Security Recommendations
-                </h4>
-                <ScrollArea className="h-60">
+                </h3>
+                <ScrollArea aria-label="Security recommendations" className="h-60">
                   <div className="space-y-3">
                     {recommendations.map((rec, i) => (
                       <div

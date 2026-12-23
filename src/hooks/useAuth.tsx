@@ -41,7 +41,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     removeLegacyData();
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, next) => {
+    } = supabase.auth.onAuthStateChange((event, next) => {
+      // The link in a "forgot password" mail signs in and must lead to the form for a new one.
+      if (event === "PASSWORD_RECOVERY") window.location.replace("/settings#new-password");
       setSession(next);
       setLoading(false);
     });

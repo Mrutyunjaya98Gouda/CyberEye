@@ -113,7 +113,7 @@ const Dashboard = () => {
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-2xl font-bold font-mono text-foreground flex items-center gap-3">
-              <BarChart3 className="h-6 w-6 text-primary" />
+              <BarChart3 className="h-6 w-6 text-brand" />
               Dashboard
             </h1>
             <p className="text-sm text-muted-foreground mt-1">
@@ -130,15 +130,13 @@ const Dashboard = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
           <Card className="p-5 border-primary/30 bg-gradient-to-br from-primary/10 to-transparent hover:border-primary/50 transition-all">
             <div className="flex items-center justify-between mb-3">
-              <Target className="h-5 w-5 text-primary" />
+              <Target className="h-5 w-5 text-brand" />
               <Badge variant="cyber" className="text-xs">
                 Total
               </Badge>
             </div>
-            <div className="text-3xl font-bold font-mono text-primary text-glow">
-              {stats.totalScans}
-            </div>
-            <div className="text-xs text-muted-foreground mt-1">Scans Completed</div>
+            <div className="text-3xl font-bold font-mono text-brand">{stats.totalScans}</div>
+            <div className="text-xs text-muted-foreground mt-1">Scans</div>
           </Card>
 
           <Card className="p-5 border-border/50 bg-card/50 hover:border-primary/30 transition-all">
@@ -205,10 +203,10 @@ const Dashboard = () => {
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Recent Scans */}
-          <Card className="p-6 border-border/50 bg-card/50 backdrop-blur-sm">
+          <Card className="p-6 border-border/50 bg-card/50 backdrop-blur-xs">
             <div className="flex items-center justify-between mb-6">
               <h2 className="font-mono font-semibold text-foreground flex items-center gap-2">
-                <Clock className="h-4 w-4 text-primary" />
+                <Clock className="h-4 w-4 text-brand" />
                 Recent Scans
               </h2>
               <Button variant="ghost" size="sm" onClick={() => navigate("/history")}>
@@ -218,7 +216,7 @@ const Dashboard = () => {
 
             {stats.recentScans.length === 0 ? (
               <div className="text-center py-8">
-                <Globe className="h-12 w-12 text-primary/30 mx-auto mb-4" />
+                <Globe className="h-12 w-12 text-brand/30 mx-auto mb-4" />
                 <p className="text-sm text-muted-foreground">No scans yet</p>
                 <Button variant="cyber" size="sm" className="mt-4" onClick={() => navigate("/")}>
                   Start First Scan
@@ -227,9 +225,10 @@ const Dashboard = () => {
             ) : (
               <div className="space-y-3">
                 {stats.recentScans.map((scan) => (
-                  <div
+                  <button
+                    type="button"
                     key={scan.id}
-                    className="flex items-center justify-between p-3 rounded-lg bg-muted/30 hover:bg-muted/50 transition-colors cursor-pointer"
+                    className="w-full text-left flex items-center justify-between p-3 rounded-lg bg-muted/30 hover:bg-muted/50 transition-colors cursor-pointer"
                     onClick={() => navigate(`/history`)}
                   >
                     <div className="flex items-center gap-3">
@@ -249,17 +248,17 @@ const Dashboard = () => {
                       </span>
                       <Eye className="h-4 w-4 text-muted-foreground" />
                     </div>
-                  </div>
+                  </button>
                 ))}
               </div>
             )}
           </Card>
 
           {/* Quick Actions & Stats */}
-          <Card className="p-6 border-border/50 bg-card/50 backdrop-blur-sm">
+          <Card className="p-6 border-border/50 bg-card/50 backdrop-blur-xs">
             <div className="flex items-center justify-between mb-6">
               <h2 className="font-mono font-semibold text-foreground flex items-center gap-2">
-                <TrendingUp className="h-4 w-4 text-primary" />
+                <TrendingUp className="h-4 w-4 text-brand" />
                 Quick Stats
               </h2>
             </div>

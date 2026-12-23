@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { reason } from "../_shared/log.ts";
 import {
   isPublicIPv4,
   isSubdomainOf,
@@ -10,7 +11,6 @@ import {
   calculateRiskScore,
   detectAnomaly,
   detectCloudProvider,
-  detectTakeover,
   detectTechnologies,
   type RiskInput,
 } from "../_shared/detection.ts";
@@ -54,6 +54,11 @@ Deno.test("refuses addresses, internal names and malformed input", () => {
     "a.".repeat(130) + "com",
   ];
   for (const d of bad) assert.equal(isValidDomain(d).valid, false, JSON.stringify(d));
+});
+
+Deno.test("refuses a broken international name, which would end a whole scan", () => {
+  assert.equal(isValidDomain("xn--xn--example.com").valid, false);
+  assert.equal(isValidDomain("xn--mnchen-3ya.example").valid, true);
 });
 
 Deno.test("normalises what people paste", () => {
@@ -119,22 +124,6 @@ Deno.test("recognises cloud providers from the CNAME", () => {
   assert.equal(detectCloudProvider("a.example.com", null), null);
 });
 
-Deno.test("a hosted service is a takeover risk only when it says the name is free", () => {
-  assert.deepEqual(detectTakeover("me.github.io", "<h1>My site</h1> built in 2404"), {
-    vulnerable: false,
-    service: null,
-  });
-  assert.deepEqual(detectTakeover("me.github.io", "There isn't a GitHub Pages site here."), {
-    vulnerable: true,
-    service: "GitHub Pages",
-  });
-  assert.deepEqual(detectTakeover("me.github.io", null), { vulnerable: false, service: null });
-  assert.deepEqual(detectTakeover("host.example.net", "NoSuchBucket"), {
-    vulnerable: false,
-    service: null,
-  });
-});
-
 Deno.test("reads technologies from headers and cookies", () => {
   const headers = new Headers({
     server: "nginx/1.25",
@@ -192,4 +181,9 @@ Deno.test("an AI answer without a real rating is refused, not filled in", () => 
   for (const bad of ["I cannot help", "{}", '{"riskLevel":"spicy","summary":"x","findings":[]}']) {
     assert.throws(() => parseAnalysis(bad), /unusable answer/);
   }
+});
+
+Deno.test("errors of any kind become text for the log", () => {
+  assert.equal(reason(new Error("no route")), "no route");
+  assert.equal(reason("plain text"), "plain text");
 });

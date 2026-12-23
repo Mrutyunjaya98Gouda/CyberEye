@@ -1,0 +1,9 @@
+{
+  "name": "cybereye-tools",
+  "private": true,
+  "description": "Pinned command-line tools for the tests of the server",
+  "dependencies": {
+    "deno": "2.9.10",
+    "supabase": "3.8.0"
+  }
+}

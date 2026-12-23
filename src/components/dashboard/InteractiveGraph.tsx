@@ -4,25 +4,8 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Subdomain } from "@/types/subdomain";
-import {
-  ZoomIn,
-  ZoomOut,
-  Maximize2,
-  RotateCcw,
-  Download,
-  Play,
-  Pause,
-  Target,
-  Sparkles,
-  LayoutGrid,
-} from "lucide-react";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { ZoomIn, ZoomOut, RotateCcw, Download, Play, Pause, Target, Sparkles } from "lucide-react";
+import { Select } from "@/components/ui/select";
 
 interface InteractiveGraphProps {
   subdomains: Subdomain[];
@@ -60,8 +43,6 @@ export function InteractiveGraph({ subdomains, targetDomain }: InteractiveGraphP
   const [isAnimating, setIsAnimating] = useState(true);
   const [layoutMode, setLayoutMode] = useState<LayoutMode>("force");
   const [colorScheme, setColorScheme] = useState<ColorScheme>("status");
-  const [showLabels, setShowLabels] = useState(true);
-  const [particlesEnabled, setParticlesEnabled] = useState(true);
 
   const getNodeColor = useCallback(
     (node: GraphNode): string => {
@@ -288,24 +269,27 @@ export function InteractiveGraph({ subdomains, targetDomain }: InteractiveGraphP
     URL.revokeObjectURL(url);
   };
 
-  const handleFocusNode = (nodeId: string) => {
-    if (!svgRef.current || !zoomRef.current || !simulationRef.current) return;
+  const handleFocusNode = useCallback(
+    (nodeId: string) => {
+      if (!svgRef.current || !zoomRef.current || !simulationRef.current) return;
 
-    const nodes = simulationRef.current.nodes();
-    const node = nodes.find((n) => n.id === nodeId);
+      const nodes = simulationRef.current.nodes();
+      const node = nodes.find((n) => n.id === nodeId);
 
-    if (node && node.x !== undefined && node.y !== undefined) {
-      const { width, height } = dimensions;
-      const scale = 2;
-      const x = width / 2 - node.x * scale;
-      const y = height / 2 - node.y * scale;
+      if (node && node.x !== undefined && node.y !== undefined) {
+        const { width, height } = dimensions;
+        const scale = 2;
+        const x = width / 2 - node.x * scale;
+        const y = height / 2 - node.y * scale;
 
-      d3.select(svgRef.current)
-        .transition()
-        .duration(750)
-        .call(zoomRef.current.transform, d3.zoomIdentity.translate(x, y).scale(scale));
-    }
-  };
+        d3.select(svgRef.current)
+          .transition()
+          .duration(750)
+          .call(zoomRef.current.transform, d3.zoomIdentity.translate(x, y).scale(scale));
+      }
+    },
+    [dimensions]
+  );
 
   useEffect(() => {
     if (!svgRef.current || subdomains.length === 0) return;
@@ -378,44 +362,6 @@ export function InteractiveGraph({ subdomains, targetDomain }: InteractiveGraphP
     strongFeMerge.append("feMergeNode").attr("in", "SourceGraphic");
 
     // Particle effect pattern
-    if (particlesEnabled) {
-      const particleGroup = g.append("g").attr("class", "particles");
-
-      // Create floating particles
-      for (let i = 0; i < 30; i++) {
-        particleGroup
-          .append("circle")
-          .attr("cx", Math.random() * width)
-          .attr("cy", Math.random() * height)
-          .attr("r", Math.random() * 2 + 0.5)
-          .attr("fill", `rgba(0, 255, 153, ${Math.random() * 0.3 + 0.1})`)
-          .attr("class", "particle");
-      }
-
-      // Animate particles
-      const animateParticles = () => {
-        particleGroup
-          .selectAll(".particle")
-          .transition()
-          .duration(3000 + Math.random() * 2000)
-          .ease(d3.easeLinear)
-          .attr("cy", function () {
-            return parseFloat(d3.select(this).attr("cy")) - 50 - Math.random() * 50;
-          })
-          .attr("opacity", 0)
-          .on("end", function () {
-            d3.select(this)
-              .attr("cy", height + 10)
-              .attr("cx", Math.random() * width)
-              .attr("opacity", Math.random() * 0.3 + 0.1)
-              .transition()
-              .duration(0)
-              .on("end", animateParticles);
-          });
-      };
-
-      animateParticles();
-    }
 
     // Create force simulation based on layout mode
     const simulation = d3.forceSimulation<GraphNode>(nodes);
@@ -519,23 +465,8 @@ export function InteractiveGraph({ subdomains, targetDomain }: InteractiveGraphP
       .append("line")
       .attr("stroke", "#ef4444")
       .attr("stroke-width", 2)
-      .attr("stroke-opacity", 0);
-
-    // Pulse animation
-    const pulseAnimation = () => {
-      animatedLinks
-        .transition()
-        .duration(1000)
-        .attr("stroke-opacity", 0.8)
-        .transition()
-        .duration(1000)
-        .attr("stroke-opacity", 0)
-        .on("end", pulseAnimation);
-    };
-
-    if (pulseLinks.length > 0) {
-      pulseAnimation();
-    }
+      .attr("stroke-opacity", 0.8)
+      .attr("class", "animate-pulse");
 
     // Draw nodes
     const node = g
@@ -574,7 +505,7 @@ export function InteractiveGraph({ subdomains, targetDomain }: InteractiveGraphP
       .attr("filter", (d) => (d.riskScore && d.riskScore >= 70 ? "url(#strongGlow)" : "url(#glow)"))
       .attr("stroke", (d) => (d.type === "domain" ? "#a01a2d" : "rgba(255,255,255,0.1)"))
       .attr("stroke-width", (d) => (d.type === "domain" ? 4 : 1))
-      .on("mouseover", function (event, d) {
+      .on("mouseover", function (_event, d) {
         d3.select(this)
           .transition()
           .duration(200)
@@ -590,7 +521,7 @@ export function InteractiveGraph({ subdomains, targetDomain }: InteractiveGraphP
           return s.id === d.id || t.id === d.id ? 1 : 0.1;
         });
       })
-      .on("mouseout", function (event, d) {
+      .on("mouseout", function (_event, d) {
         d3.select(this)
           .transition()
           .duration(200)
@@ -601,48 +532,21 @@ export function InteractiveGraph({ subdomains, targetDomain }: InteractiveGraphP
 
         link.attr("stroke-opacity", 0.6);
       })
-      .on("click", (event, d) => {
+      .on("click", (_event, d) => {
         setSelectedNode(d);
         handleFocusNode(d.id);
       });
 
     // Outer glow ring for high-risk nodes (created AFTER main circles)
-    const pulseRings = node
+    node
       .filter((d) => d.status === "takeover" || d.status === "anomaly")
       .append("circle")
-      .attr("class", "pulse-ring")
+      .attr("class", "animate-pulse")
       .attr("r", (d) => d.size + 8)
       .attr("fill", "none")
       .attr("stroke", (d) => (d.status === "takeover" ? "#dc2626" : "#ef4444"))
       .attr("stroke-width", 2)
       .attr("stroke-opacity", 0.5);
-
-    // Animate pulse ring - using stored data instead of DOM queries
-    const animatePulseRings = () => {
-      pulseRings.each(function (d) {
-        const ring = d3.select(this);
-        const baseSize = d.size;
-
-        ring
-          .transition()
-          .duration(1500)
-          .attr("r", baseSize + 20)
-          .attr("stroke-opacity", 0)
-          .transition()
-          .duration(0)
-          .attr("r", baseSize + 8)
-          .attr("stroke-opacity", 0.5)
-          .on("end", function () {
-            // Continue animation
-            animatePulseRings();
-          });
-      });
-    };
-
-    // Only start animation if there are pulse rings
-    if (!pulseRings.empty()) {
-      setTimeout(animatePulseRings, 100);
-    }
 
     // Node type icons/indicators
     node
@@ -676,19 +580,18 @@ export function InteractiveGraph({ subdomains, targetDomain }: InteractiveGraphP
       .attr("pointer-events", "none");
 
     // Node labels
-    if (showLabels) {
-      node
-        .append("text")
-        .text((d) => (d.label.length > 18 ? d.label.substring(0, 16) + "..." : d.label))
-        .attr("dy", (d) => d.size + 16)
-        .attr("text-anchor", "middle")
-        .attr("fill", "#e0e0e0")
-        .attr("font-size", (d) => (d.type === "domain" ? "13px" : "10px"))
-        .attr("font-weight", (d) => (d.type === "domain" ? "bold" : "normal"))
-        .attr("font-family", "JetBrains Mono, monospace")
-        .attr("pointer-events", "none")
-        .attr("opacity", 0.9);
-    }
+
+    node
+      .append("text")
+      .text((d) => (d.label.length > 18 ? d.label.substring(0, 16) + "..." : d.label))
+      .attr("dy", (d) => d.size + 16)
+      .attr("text-anchor", "middle")
+      .attr("fill", "#e0e0e0")
+      .attr("font-size", (d) => (d.type === "domain" ? "13px" : "10px"))
+      .attr("font-weight", (d) => (d.type === "domain" ? "bold" : "normal"))
+      .attr("font-family", "JetBrains Mono, monospace")
+      .attr("pointer-events", "none")
+      .attr("opacity", 0.9);
 
     // Tick function
     simulation.on("tick", () => {
@@ -733,9 +636,8 @@ export function InteractiveGraph({ subdomains, targetDomain }: InteractiveGraphP
     dimensions,
     buildGraphData,
     getNodeColor,
+    handleFocusNode,
     layoutMode,
-    showLabels,
-    particlesEnabled,
   ]);
 
   // Update dimensions on resize
@@ -766,11 +668,11 @@ export function InteractiveGraph({ subdomains, targetDomain }: InteractiveGraphP
   };
 
   return (
-    <Card className="border-border bg-card/30 backdrop-blur-sm overflow-hidden">
+    <Card className="border-border bg-card/30 backdrop-blur-xs overflow-hidden">
       {/* Header */}
       <div className="p-4 border-b border-border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="flex items-center gap-4 flex-wrap">
-          <h3 className="font-mono text-sm text-primary flex items-center gap-2">
+          <h3 className="font-mono text-sm text-brand flex items-center gap-2">
             <Sparkles className="h-4 w-4" />
             Network Topology
           </h3>
@@ -809,43 +711,74 @@ export function InteractiveGraph({ subdomains, targetDomain }: InteractiveGraphP
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
-          <Select value={layoutMode} onValueChange={(v: LayoutMode) => setLayoutMode(v)}>
-            <SelectTrigger className="w-[120px] h-8 text-xs">
-              <LayoutGrid className="h-3 w-3 mr-1" />
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="force">Force</SelectItem>
-              <SelectItem value="radial">Radial</SelectItem>
-              <SelectItem value="cluster">Cluster</SelectItem>
-            </SelectContent>
-          </Select>
+          <Select
+            aria-label="Graph layout"
+            className="h-8 text-xs"
+            value={layoutMode}
+            onValueChange={setLayoutMode}
+            options={[
+              { value: "force", label: "Force" },
+              { value: "radial", label: "Radial" },
+              { value: "cluster", label: "Cluster" },
+            ]}
+          />
 
-          <Select value={colorScheme} onValueChange={(v: ColorScheme) => setColorScheme(v)}>
-            <SelectTrigger className="w-[100px] h-8 text-xs">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="status">Status</SelectItem>
-              <SelectItem value="risk">Risk</SelectItem>
-              <SelectItem value="cloud">Cloud</SelectItem>
-            </SelectContent>
-          </Select>
+          <Select
+            aria-label="Colour nodes by"
+            className="h-8 text-xs"
+            value={colorScheme}
+            onValueChange={setColorScheme}
+            options={[
+              { value: "status", label: "Status" },
+              { value: "risk", label: "Risk" },
+              { value: "cloud", label: "Cloud" },
+            ]}
+          />
 
           <div className="flex items-center gap-1 border-l border-border pl-2">
-            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={handleToggleAnimation}>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8"
+              aria-label={isAnimating ? "Pause animation" : "Resume animation"}
+              onClick={handleToggleAnimation}
+            >
               {isAnimating ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
             </Button>
-            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={handleZoomIn}>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8"
+              aria-label="Zoom in"
+              onClick={handleZoomIn}
+            >
               <ZoomIn className="h-4 w-4" />
             </Button>
-            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={handleZoomOut}>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8"
+              aria-label="Zoom out"
+              onClick={handleZoomOut}
+            >
               <ZoomOut className="h-4 w-4" />
             </Button>
-            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={handleReset}>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8"
+              aria-label="Reset view"
+              onClick={handleReset}
+            >
               <RotateCcw className="h-4 w-4" />
             </Button>
-            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={handleExport}>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8"
+              aria-label="Save graph as SVG"
+              onClick={handleExport}
+            >
               <Download className="h-4 w-4" />
             </Button>
           </div>
@@ -859,6 +792,8 @@ export function InteractiveGraph({ subdomains, targetDomain }: InteractiveGraphP
           width={dimensions.width}
           height={dimensions.height}
           className="w-full"
+          role="img"
+          aria-label={`Graph of ${subdomains.length} subdomains of ${targetDomain}. The table view lists the same data.`}
           style={{
             background: "radial-gradient(ellipse at center, #0a0a0a 0%, #050505 100%)",
           }}
@@ -866,7 +801,7 @@ export function InteractiveGraph({ subdomains, targetDomain }: InteractiveGraphP
 
         {subdomains.length === 0 && (
           <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-            <div className="bg-card/90 backdrop-blur-sm p-6 rounded-xl border border-dashed border-border flex flex-col items-center gap-4 max-w-md text-center">
+            <div className="bg-card/90 backdrop-blur-xs p-6 rounded-xl border border-dashed border-border flex flex-col items-center gap-4 max-w-md text-center">
               <div className="h-16 w-16 rounded-full bg-secondary/30 flex items-center justify-center">
                 <Sparkles className="h-8 w-8 text-muted-foreground" />
               </div>
@@ -891,7 +826,7 @@ export function InteractiveGraph({ subdomains, targetDomain }: InteractiveGraphP
                 className="w-3 h-3 rounded-full"
                 style={{ backgroundColor: getNodeColor(hoveredNode) }}
               />
-              <span className="font-mono text-xs text-primary uppercase">{hoveredNode.type}</span>
+              <span className="font-mono text-xs text-brand uppercase">{hoveredNode.type}</span>
             </div>
             <div className="text-sm text-foreground font-medium truncate">{hoveredNode.id}</div>
             {hoveredNode.riskScore !== undefined && (
@@ -937,14 +872,13 @@ export function InteractiveGraph({ subdomains, targetDomain }: InteractiveGraphP
                   className="w-4 h-4 rounded-full"
                   style={{ backgroundColor: getNodeColor(selectedNode) }}
                 />
-                <span className="font-mono text-xs text-primary uppercase">
-                  {selectedNode.type}
-                </span>
+                <span className="font-mono text-xs text-brand uppercase">{selectedNode.type}</span>
               </div>
               <Button
                 variant="ghost"
                 size="icon"
                 className="h-6 w-6"
+                aria-label="Close"
                 onClick={() => setSelectedNode(null)}
               >
                 ×
