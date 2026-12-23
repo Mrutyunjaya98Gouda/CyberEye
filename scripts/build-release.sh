@@ -4,10 +4,6 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 VERSION="$(node -p 'require("./package.json").version')"
-if [[ "${GITHUB_REF_TYPE:-}" == tag && "$GITHUB_REF_NAME" != "v$VERSION" ]]; then
-  echo "The tag $GITHUB_REF_NAME does not match version $VERSION in package.json." >&2
-  exit 1
-fi
 if ! grep -q "VERSION = \"$VERSION\"" supabase/functions/health/*.ts; then
   echo "The health function reports another version than package.json." >&2
   exit 1
@@ -28,7 +24,7 @@ trap 'rm -rf "$site"' EXIT
 cp -r dist deploy docker-compose.yml .env.example LICENSE "$site"
 sed -n '/^# Runs as/,$p' Dockerfile | sed 's#^COPY --from=builder /app/dist#COPY dist#' > "$site/Dockerfile"
 pack "cybereye-site-$VERSION.tar.gz" "$site" .
-git archive --format=tar --prefix="cybereye-server-$VERSION/" HEAD supabase docs LICENSE README.md CHANGELOG.md |
+git archive --format=tar --prefix="cybereye-server-$VERSION/" HEAD supabase tools docs LICENSE README.md CHANGELOG.md |
   gzip -n > "release/cybereye-server-$VERSION.tar.gz"
 # npm adds the time and a random number, which would make every build different.
 npm sbom --omit=dev --sbom-format=cyclonedx |

@@ -8,7 +8,7 @@ import https from "node:https";
 const { zone, pages } = JSON.parse(readFileSync("/data/cases.json", "utf8"));
 const CODE = { A: 1, CNAME: 5, TXT: 16, AAAA: 28 };
 zone["victim.test"] = [["A", "11.77.0.10"]];
-let requests = {};
+const requests = new Map();
 
 function lookup(name, type) {
   const answers = [];
@@ -85,11 +85,11 @@ function handle(req, res) {
   }
   if (host === "web.archive.org") return res.end("[]");
   if (url.pathname === "/lab-requests") {
-    res.end(JSON.stringify(requests));
-    requests = {};
+    res.end(JSON.stringify(Object.fromEntries(requests)));
+    requests.clear();
     return;
   }
-  requests[host] = (requests[host] ?? 0) + 1;
+  requests.set(host, (requests.get(host) ?? 0) + 1);
   const page = pages[host];
   res.writeHead(page?.status ?? 200, page?.headers ?? {});
   res.end(page?.body ?? "hello");

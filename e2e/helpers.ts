@@ -3,13 +3,22 @@ import { expect, type Page } from "@playwright/test";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { readFileSync } from "node:fs";
 import type { Database } from "../src/integrations/supabase/types.ts";
 
-export const status = JSON.parse(readFileSync("e2e/.output/status.json", "utf8")) as Record<
-  "API_URL" | "ANON_KEY" | "PUBLISHABLE_KEY" | "SERVICE_ROLE_KEY" | "DB_URL" | "MAILPIT_URL",
-  string
->;
+const setting = (name: string) => {
+  const value = process.env[name];
+  if (!value) throw new Error(`${name} is missing. Start the stack first: e2e/stack.sh up`);
+  return value;
+};
+/** Written by stack.sh and loaded by playwright.config.ts. */
+export const status = {
+  API_URL: setting("API_URL"),
+  ANON_KEY: setting("ANON_KEY"),
+  PUBLISHABLE_KEY: setting("PUBLISHABLE_KEY"),
+  SERVICE_ROLE_KEY: setting("SERVICE_ROLE_KEY"),
+  DB_URL: setting("DB_URL"),
+  MAILPIT_URL: setting("MAILPIT_URL"),
+};
 export const PASSWORD = "correct horse battery";
 
 const options = { auth: { persistSession: false, autoRefreshToken: false } };

@@ -3,7 +3,7 @@
 # a local Supabase, the functions in Supabase's own runtime, the web container,
 # and the lab that stands in for the internet. Needs Docker, openssl, psql and "npm ci --prefix tools".
 #
-#   e2e/stack.sh up      starts it and writes e2e/.output/env.json
+#   e2e/stack.sh up      starts it and writes e2e/.output/stack.env
 #   e2e/stack.sh down    stops it and deletes its data
 #
 # WEB_IMAGE uses an image that exists already instead of building one.
@@ -30,8 +30,8 @@ fi
 mkdir -p "$OUT/certs"
 down
 $SUPABASE start -x studio,imgproxy,logflare,vector,realtime,storage-api,postgres-meta,edge-runtime,supavisor > /dev/null
-$SUPABASE status -o json > "$OUT/status.json" 2> /dev/null
-value() { node -p "JSON.parse(require('fs').readFileSync('$OUT/status.json')).$1"; }
+$SUPABASE status -o env > "$OUT/stack.env" 2> /dev/null
+value() { node --env-file="$OUT/stack.env" -p "process.env.$1"; }
 
 # A certificate authority that only the runtime of this test trusts.
 (
