@@ -34,6 +34,12 @@ export async function newUser(): Promise<User> {
   return { id: data.user.id, email, client };
 }
 
+/** Ends the work of earlier tests: an empty queue, unused limits and a clean lab. */
+export async function fresh() {
+  await lab("reset");
+  sql("DELETE FROM scans; DELETE FROM usage_events");
+}
+
 /** Runs SQL as the database owner. */
 export const sql = (query: string) =>
   execFileSync("psql", [status.DB_URL, "-qAtX", "-v", "ON_ERROR_STOP=1", "-c", query], {

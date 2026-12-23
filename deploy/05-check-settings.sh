@@ -9,6 +9,13 @@ if ! printf '%s' "${SUPABASE_PUBLISHABLE_KEY:-}" | grep -Eqx '[A-Za-z0-9._-]+'; 
   echo "Set SUPABASE_PUBLISHABLE_KEY to the public key of the project." >&2
   exit 1
 fi
-case "$SUPABASE_PUBLISHABLE_KEY" in
-  sb_secret_*) echo "This is the secret key. Every visitor could read it. Use the publishable key." >&2; exit 1 ;;
+# An older key is a signed token (JWT) that names its role.
+payload="$(printf '%s' "$SUPABASE_PUBLISHABLE_KEY" | cut -s -d. -f2 | tr '_-' '/+')"
+while [ $((${#payload} % 4)) -ne 0 ]; do payload="$payload="; done
+claims="$(printf '%s' "$payload" | base64 -d 2> /dev/null || true)"
+case "$SUPABASE_PUBLISHABLE_KEY $claims" in
+  sb_secret_* | *service_role*)
+    echo "This is the secret key. Every visitor could read it. Use the publishable key." >&2
+    exit 1
+    ;;
 esac

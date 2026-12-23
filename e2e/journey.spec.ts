@@ -1,13 +1,13 @@
 import { expect, test } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { accessible, admin, lab, PASSWORD, status, visitor, watch } from "./helpers.ts";
+import { accessible, admin, fresh, lab, PASSWORD, status, visitor, watch } from "./helpers.ts";
 
 test("from sign-up to a deleted account", async ({ page }) => {
   test.setTimeout(90_000);
   const problems = watch(page);
   const email = `${randomUUID()}@example.test`;
-  await lab("reset");
+  await fresh();
 
   await test.step("sign up, with a confirmed email address", async () => {
     await page.goto("/");
