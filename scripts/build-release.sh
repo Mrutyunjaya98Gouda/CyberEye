@@ -22,7 +22,12 @@ pack() { # archive, folder, contents...
   tar --sort=name --mtime="@$(git log -1 --format=%ct)" --owner=0 --group=0 --numeric-owner --mode=go+rX,go-w \
     -C "$folder" -cf - "$@" | gzip -n > "release/$archive"
 }
-pack "cybereye-site-$VERSION.tar.gz" . dist deploy
+# The archive has its own Dockerfile: the second half of ours, with the files already built.
+site="$(mktemp -d)"
+trap 'rm -rf "$site"' EXIT
+cp -r dist deploy docker-compose.yml .env.example LICENSE "$site"
+sed -n '/^# Runs as/,$p' Dockerfile | sed 's#^COPY --from=builder /app/dist#COPY dist#' > "$site/Dockerfile"
+pack "cybereye-site-$VERSION.tar.gz" "$site" .
 git archive --format=tar --prefix="cybereye-server-$VERSION/" HEAD supabase docs LICENSE README.md CHANGELOG.md |
   gzip -n > "release/cybereye-server-$VERSION.tar.gz"
 npm sbom --omit=dev --sbom-format=cyclonedx > "release/cybereye-site-$VERSION.cdx.json"
