@@ -1,5 +1,17 @@
 # Changelog
 
+## 3.0.1
+
+**Beta**, with the same limits as 3.0.0: tested against a local Supabase, never against a hosted project or a domain on the real internet, and no independent security review.
+
+To upgrade from 3.0.0, deploy the function `scan-worker` and `health` again. The database does not change.
+
+### Fixed
+
+- **A domain with very many web servers could not be scanned.** Supabase stops a worker after 2 seconds of processor time. In a test with 2,000 servers, that happened in every one of the three tries, so the scan failed without a result after about 2,900 requests. Now the worker stops in time and saves what it has: all 2,000 names, about 1,000 of them with a web check, and a note that the scan is incomplete.
+- If a worker is stopped anyway, the next try checks at most 200 web servers, so that it does not end the same way.
+- The documents said that one address gets at most 400 requests in a scan. That is the limit for each try, and a scan whose worker is stopped has up to three.
+
 ## 3.0.0
 
 **Beta.** Tested against a local Supabase and never against a hosted project or a domain on the real internet. There has been no independent security review. The open points are in [docs/READINESS.md](docs/READINESS.md).

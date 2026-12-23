@@ -32,7 +32,7 @@ To run it for other people, follow [docs/OPERATIONS.md](docs/OPERATIONS.md).
 | Proof of control    | A TXT record at `_cybereye-challenge.<domain>` with a random token for each user. Two DNS services must agree. It is read again before every scan                                                            |
 | Subdomain discovery | Certificate logs (crt.sh, or Cert Spotter if crt.sh fails), about 280 common names, and variations of nine names. The domain itself is checked too                                                           |
 | Wildcard DNS        | Detected first with five questions, so guessed names that match a wildcard are not reported                                                                                                                  |
-| Web check           | One HTTPS request per name, or HTTP if HTTPS fails. Redirects are followed only inside the domain, and one address gets at most 400 requests                                                                 |
+| Web check           | One HTTPS request per name, or HTTP if HTTPS fails. Redirects are followed only inside the domain, and one address gets at most 400 requests in one try                                                      |
 | Takeover risk       | Reported only with evidence: the name leads to a known service **and** the reply is that service's page for unclaimed names, or the name leads to something that does not exist and that anyone may register |
 | Queue               | Scans wait in the database. If a worker stops, another one starts the scan again                                                                                                                             |
 | Your data           | Scans are deleted after 90 days, or after 1 to 365 days if you choose. You can delete your account and see your usage                                                                                        |
@@ -61,7 +61,7 @@ flowchart LR
 | Claim                                                                                                                                             | Where it is tested                                                                              |
 | ------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
 | Nobody can scan a domain without proof of control, also not by calling the database directly                                                      | [`attacks.spec.ts`](e2e/attacks.spec.ts), [`access_rules.sql`](supabase/tests/access_rules.sql) |
-| One address gets at most 400 requests in a scan                                                                                                   | [`scan_test.ts`](supabase/functions/tests/scan_test.ts)                                         |
+| One address gets at most 400 requests in one try of a scan                                                                                        | [`scan_test.ts`](supabase/functions/tests/scan_test.ts)                                         |
 | A scan survives a worker that is killed halfway                                                                                                   | [`failures.spec.ts`](e2e/failures.spec.ts)                                                      |
 | No false alarm on 14 safe names, where nuclei had 9. The author wrote these names, and nuclei and baddns each find takeovers that CyberEye misses | [Benchmark](docs/COMPARISON.md)                                                                 |
 
@@ -70,6 +70,7 @@ The [threat model](docs/THREAT_MODEL.md) names the test for each promise. A host
 ## What it does not do
 
 - It does not scan ports, contact IPv6 addresses, test for vulnerabilities or run on a schedule.
+- It does not check thousands of web servers in one scan. Supabase gives a worker 2 seconds of processor time, which was enough for about 1,000 in our test. The names are all saved, and the scan says that it is incomplete.
 - It does not find every subdomain. Tools with dozens of sources, such as subfinder and Amass, find more.
 - It does not check NS or MX records for takeovers, or takeovers through a wildcard record. baddns does.
 - A reported takeover risk is a sign and not a proof. CyberEye never tries to claim a name, and some services ask a new owner for proof.

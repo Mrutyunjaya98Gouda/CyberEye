@@ -78,6 +78,8 @@ export interface ScanDeps {
   /** Saves progress. Returns false when the owner has stopped the scan. */
   report: (progress: number, stage: string) => Promise<boolean>;
   randomLabel: () => string;
+  /** Aborted when the platform is about to stop this worker. What was found is still saved. */
+  leaving?: AbortSignal;
 }
 
 export interface ScanOutcome {
@@ -111,16 +113,21 @@ export async function runScan(
   domain: string,
   options: ScanOptions,
   deps: ScanDeps,
-  timeLimitMs: number
+  timeLimitMs: number,
+  maxWebChecks = MAX_NAMES
 ): Promise<ScanOutcome> {
   const notes: string[] = [];
   const stop = new AbortController();
   let cancelled = false;
-  let timedOut = false;
-  const timer = setTimeout(() => {
-    timedOut = true;
+  let ended: string | null = null;
+  const endEarly = (why: string) => {
+    ended ??= why;
     stop.abort();
-  }, timeLimitMs);
+  };
+  const timer = setTimeout(() => endEarly("The time limit was reached"), timeLimitMs);
+  const onLeaving = () => endEarly("The scan was too much work for one worker");
+  if (deps.leaving?.aborted) onLeaving();
+  deps.leaving?.addEventListener("abort", onLeaving);
 
   let lastReport = 0;
   const report = async (progress: number, stage: string, force = false) => {
@@ -278,7 +285,8 @@ export async function runScan(
     const contacts = new Map<string, number>();
     const requests = new Map<string, number>();
     let spared = 0;
-    await forEachLimited(found, stop.signal, async ({ name, dns }) => {
+    const toProbe = found.slice(0, maxWebChecks);
+    await forEachLimited(toProbe, stop.signal, async ({ name, dns }) => {
       const canProbe =
         options.httpProbe !== false && dns.privateIps.length === 0 && dns.ips.length > 0;
       let web: WebResult | null = null;
@@ -311,15 +319,21 @@ export async function runScan(
       findings.push(build(name, dns, web, unregistered));
       unprobed.delete(name);
       probed++;
-      await report(50 + (45 * probed) / found.length, "Checking web servers");
+      await report(50 + (45 * probed) / toProbe.length, "Checking web servers");
     });
     for (const { name, dns } of found) {
       if (unprobed.has(name)) findings.push(build(name, dns, null));
     }
-    if (timedOut) {
+    if (ended) {
       notes.push(
-        `The time limit was reached: ${checked} of ${names.length} names looked up, ` +
+        `${ended}: ${checked} of ${names.length} names looked up, ` +
           `${probed} of ${found.length} web servers checked.`
+      );
+    }
+    const left = found.length - toProbe.length;
+    if (left > 0 && !ended) {
+      notes.push(
+        `${left} web servers were not checked, because an earlier try was stopped before its end.`
       );
     }
     if (spared > 0) {
@@ -332,11 +346,17 @@ export async function runScan(
       findings,
       notes,
       partial:
-        timedOut || dnsFailures > 0 || spared > 0 || wildcardUnknown || all.length > names.length,
+        ended !== null ||
+        left > 0 ||
+        dnsFailures > 0 ||
+        spared > 0 ||
+        wildcardUnknown ||
+        all.length > names.length,
       cancelled,
     };
   } finally {
     clearTimeout(timer);
+    deps.leaving?.removeEventListener("abort", onLeaving);
   }
 }
 

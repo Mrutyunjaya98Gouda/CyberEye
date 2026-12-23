@@ -4,6 +4,9 @@ import { runScan, type ScanDeps } from "../_shared/scan.ts";
 
 const LEASE_SECONDS = 60;
 const RENEW_MS = 15_000;
+// The platform kills a worker that uses too much processor time. If that happened, the same
+// work would kill the next one too, so another try contacts fewer web servers.
+const WEB_CHECKS_AFTER_A_STOP = 200;
 
 export interface WorkerDeps {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -72,6 +75,11 @@ export function createWorker(deps: WorkerDeps) {
       })
       .eq("id", job.domain_id);
     if (error) throw new Error(`domains: ${error.message}`);
+    const { data: scan } = await client
+      .from("scans")
+      .select("attempts")
+      .eq("id", job.scan_id)
+      .maybeSingle();
     if (!proven) {
       log("info", "proof.missing", { scan: job.scan_id });
       await fail("The DNS record that proves ownership is gone. Verify the domain again.", false);
@@ -94,7 +102,8 @@ export function createWorker(deps: WorkerDeps) {
             return await renew().catch(() => true);
           },
         },
-        deps.timeLimitMs
+        deps.timeLimitMs,
+        scan?.attempts > 1 ? WEB_CHECKS_AFTER_A_STOP : undefined
       );
       if (outcome.cancelled) {
         log("info", "scan.stopped", { scan: job.scan_id });
@@ -124,7 +133,10 @@ export function createWorker(deps: WorkerDeps) {
     const started = Date.now();
     // Start a scan only if it can finish before the platform stops this worker.
     // The scheduler starts another worker for what is left.
-    while (Date.now() - started + deps.timeLimitMs + 10_000 < deps.lifetimeMs) {
+    while (
+      !deps.network.leaving?.aborted &&
+      Date.now() - started + deps.timeLimitMs + 10_000 < deps.lifetimeMs
+    ) {
       try {
         const [job] = await call("claim_next_scan", { p_lease_seconds: LEASE_SECONDS });
         if (!job) return;

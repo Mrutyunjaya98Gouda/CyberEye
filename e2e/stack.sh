@@ -58,6 +58,9 @@ docker network create --internal --subnet 11.77.0.0/24 cybereye_lab > /dev/null
 docker run -d --name cybereye_lab -p 127.0.0.1:8099:8099 \
   -v "$PWD/e2e/lab:/lab:ro" -v "$OUT/certs:/certs:ro" "$NODE_IMAGE" node /lab/server.mjs > /dev/null
 docker network connect --ip 11.77.0.10 cybereye_lab cybereye_lab
+# More addresses for a domain with many servers, because a scan spares a crowded address.
+docker exec --privileged cybereye_lab sh -c \
+  'dev=$(ip -o addr | awk "/11.77.0.10\//{print \$2}"); for i in $(seq 100 119); do ip addr add "11.77.0.$i/24" dev "$dev"; done'
 
 WORKER_SECRET="$(openssl rand -hex 32)"
 # The code is the code that is shipped. Only the four service names lead to the lab.
