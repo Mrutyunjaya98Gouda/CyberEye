@@ -13,12 +13,12 @@ Deno.test("a second certificate log is asked only if the first one fails", async
       return Promise.resolve().then(host === "crt.sh" ? first : second);
     });
   };
-  assert.deepEqual(await names(() => reply([{ name_value: "a.example.com\n*.example.com" }])), [
+  assert.deepEqual(await names(() => reply([{ name_value: "a.example.com\n*.a.example.com" }])), [
     "a.example.com",
   ]);
   assert.deepEqual(asked, ["crt.sh"]);
 
-  const issued = () => reply([{ dns_names: ["B.example.com", "*.example.com"] }, {}]);
+  const issued = () => reply([{ dns_names: ["B.example.com", "*.b.example.com"] }, {}]);
   for (const failure of [
     () => reply("busy", 502),
     () => new Response("<html>"),
@@ -63,5 +63,20 @@ Deno.test("reads the addresses from the archive without the heading", async () =
   assert.deepEqual(
     await waybackUrls("example.com", undefined, () => Promise.resolve(reply(rows))),
     ["https://example.com/a"]
+  );
+});
+
+Deno.test("limits what the archive can add to a result", async () => {
+  const rows = [["original"], ["https://a.example.com/" + "x".repeat(5_000)]];
+  for (let i = 0; i < 100; i++) rows.push([`https://a.example.com/${i}`]);
+  const urls = await waybackUrls("a.example.com", undefined, () =>
+    Promise.resolve(Response.json(rows))
+  );
+  assert.equal(urls.length, 49);
+  assert.ok(urls.every((url) => url.length < 500));
+  const huge = [["original"], ...Array.from({ length: 50 }, () => ["x".repeat(50_000)])];
+  await assert.rejects(
+    waybackUrls("a.example.com", undefined, () => Promise.resolve(Response.json(huge))),
+    /too much data/
   );
 });

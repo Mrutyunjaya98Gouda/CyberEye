@@ -145,6 +145,7 @@ export function detectAnomaly(
   subdomain: string,
   domain: string
 ): { isAnomaly: boolean; reason: string | null } {
+  if (subdomain === domain) return { isAnomaly: false, reason: null };
   const labels = subdomain.endsWith("." + domain)
     ? subdomain.slice(0, -domain.length - 1)
     : subdomain;

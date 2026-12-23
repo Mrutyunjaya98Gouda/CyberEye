@@ -17,6 +17,9 @@ const CONCURRENCY = 20;
 const MAX_NAMES = 2_000;
 // Names can point at an address that belongs to somebody else.
 const MAX_NAMES_PER_ADDRESS = 200;
+// Two for each of these names. It also counts redirects, which can lead to another address.
+const MAX_REQUESTS_PER_ADDRESS = 400;
+const WILDCARD_PROBES = 5;
 const MAX_HEADER_TEXT = 200;
 const PERMUTATION_BASES = [
   "api",
@@ -61,7 +64,13 @@ export interface Finding {
 export interface ScanDeps {
   resolve: (name: string, signal?: AbortSignal) => Promise<DnsResult>;
   /** Fetches a page without leaving the domain in "scope". */
-  get: (url: string, scope: string, signal?: AbortSignal) => Promise<HttpResult | null>;
+  get: (
+    url: string,
+    scope: string,
+    signal: AbortSignal,
+    /** Asked before every request, also after a redirect. */
+    mayContact: (ip: string) => boolean
+  ) => Promise<HttpResult | null>;
   /** True if a name does not exist, which is not the same as having no address. */
   isMissing: (name: string, signal?: AbortSignal) => Promise<boolean>;
   certificateNames: (domain: string, signal?: AbortSignal) => Promise<string[]>;
@@ -77,6 +86,8 @@ export interface ScanOutcome {
   partial: boolean;
   cancelled: boolean;
 }
+
+const addressesOf = (dns: DnsResult) => [...dns.ips, ...dns.privateIps, ...dns.ipv6];
 
 async function forEachLimited<T>(
   items: T[],
@@ -123,11 +134,12 @@ export async function runScan(
 
   try {
     await report(2, "Reading certificate logs", true);
-    const fromCertificates = new Set<string>();
+    // Names that do not come from guessing. The domain itself can be at risk too.
+    const known = new Set([domain]);
     if (options.ctLogs !== false && !stop.signal.aborted) {
       try {
         for (const name of await deps.certificateNames(domain, stop.signal)) {
-          if (isSubdomainOf(name, domain) && isValidDomain(name).valid) fromCertificates.add(name);
+          if (isSubdomainOf(name, domain) && isValidDomain(name).valid) known.add(name);
         }
       } catch {
         notes.push("Certificate logs were unavailable.");
@@ -143,29 +155,48 @@ export async function runScan(
     }
 
     // A wildcard record answers for every name, so guesses that match it prove nothing.
-    let wildcard: DnsResult | null = null;
+    // Several questions, because some of these records give another address each time.
+    const wildcard = { aliases: new Set<string>(), addresses: new Set<string>(), varies: false };
+    let wildcardUnknown = false;
     if (guessed.size > 0 && !stop.signal.aborted) {
       try {
-        const probe = await deps.resolve(`${deps.randomLabel()}.${domain}`, stop.signal);
-        if (probe.exists) {
-          wildcard = probe;
+        const probes = await Promise.all(
+          Array.from({ length: WILDCARD_PROBES }, () =>
+            deps.resolve(`${deps.randomLabel()}.${domain}`, stop.signal)
+          )
+        );
+        const seen = new Set<string>();
+        for (const probe of probes.filter((p) => p.exists)) {
+          const addresses = addressesOf(probe);
+          if (probe.cname) wildcard.aliases.add(probe.cname);
+          else {
+            for (const ip of addresses) wildcard.addresses.add(ip);
+            seen.add(addresses.sort().join());
+          }
+        }
+        wildcard.varies = seen.size > 1;
+        if (wildcard.varies) {
+          notes.push(
+            "This domain has a wildcard DNS record whose addresses change. Guessed names without an alias are left out, because they cannot be told apart from it."
+          );
+        } else if (seen.size > 0 || wildcard.aliases.size > 0) {
           notes.push(
             "This domain has a wildcard DNS record. Guessed names that match it are left out."
           );
         }
       } catch {
-        notes.push("Could not check for a wildcard DNS record.");
+        wildcardUnknown = !stop.signal.aborted;
+        notes.push(
+          "Could not check for a wildcard DNS record, so some of the guessed names may not be real."
+        );
       }
     }
     const isWildcard = (dns: DnsResult) =>
-      wildcard !== null &&
-      dns.cname === wildcard.cname &&
-      (dns.cname !== null ||
-        [...dns.ips, ...dns.privateIps, ...dns.ipv6].every((ip) =>
-          [...wildcard!.ips, ...wildcard!.privateIps, ...wildcard!.ipv6].includes(ip)
-        ));
+      dns.cname
+        ? wildcard.aliases.has(dns.cname)
+        : wildcard.varies || addressesOf(dns).every((ip) => wildcard.addresses.has(ip));
 
-    const all = [...new Set([...fromCertificates, ...guessed])];
+    const all = [...new Set([...known, ...guessed])];
     const names = all.slice(0, MAX_NAMES);
     if (all.length > names.length) {
       notes.push(`Only the first ${MAX_NAMES} of ${all.length} names were checked.`);
@@ -178,8 +209,7 @@ export async function runScan(
     await forEachLimited(names, stop.signal, async (name) => {
       try {
         const dns = await deps.resolve(name, stop.signal);
-        if (dns.exists && (fromCertificates.has(name) || !isWildcard(dns)))
-          found.push({ name, dns });
+        if (dns.exists && (known.has(name) || !isWildcard(dns))) found.push({ name, dns });
       } catch {
         if (!stop.signal.aborted) dnsFailures++;
       }
@@ -246,6 +276,7 @@ export async function runScan(
     };
 
     const contacts = new Map<string, number>();
+    const requests = new Map<string, number>();
     let spared = 0;
     await forEachLimited(found, stop.signal, async ({ name, dns }) => {
       const canProbe =
@@ -255,8 +286,18 @@ export async function runScan(
       if (canProbe && before >= MAX_NAMES_PER_ADDRESS) spared++;
       else if (canProbe) {
         contacts.set(dns.ips[0], before + 1);
-        web = await probe(name, domain, deps, stop.signal);
+        let refused = false;
+        web = await probe(name, domain, deps, stop.signal, (ip) => {
+          const count = requests.get(ip) ?? 0;
+          refused ||= count >= MAX_REQUESTS_PER_ADDRESS;
+          if (count < MAX_REQUESTS_PER_ADDRESS) requests.set(ip, count + 1);
+          return count < MAX_REQUESTS_PER_ADDRESS;
+        });
         if (stop.signal.aborted) return;
+        if (refused && !web.page) {
+          web = null;
+          spared++;
+        }
       }
       let unregistered: string | null = null;
       if (dns.dangling && options.takeoverCheck !== false) {
@@ -283,11 +324,17 @@ export async function runScan(
     }
     if (spared > 0) {
       notes.push(
-        `${spared} names were not contacted, because ${MAX_NAMES_PER_ADDRESS} others share their address.`
+        `${spared} names were not contacted, because too many others share their address.`
       );
     }
     findings.sort((a, b) => b.risk_score - a.risk_score || a.name.localeCompare(b.name));
-    return { findings, notes, partial: timedOut || dnsFailures > 0 || spared > 0, cancelled };
+    return {
+      findings,
+      notes,
+      partial:
+        timedOut || dnsFailures > 0 || spared > 0 || wildcardUnknown || all.length > names.length,
+      cancelled,
+    };
   } finally {
     clearTimeout(timer);
   }
@@ -306,10 +353,12 @@ async function probe(
   name: string,
   domain: string,
   deps: ScanDeps,
-  signal: AbortSignal
+  signal: AbortSignal,
+  mayContact: (ip: string) => boolean
 ): Promise<WebResult> {
-  const secure = await deps.get(`https://${name}/`, domain, signal);
-  const plain = secure || signal.aborted ? null : await deps.get(`http://${name}/`, domain, signal);
+  const get = (scheme: string) => deps.get(`${scheme}://${name}/`, domain, signal, mayContact);
+  const secure = await get("https");
+  const plain = secure || signal.aborted ? null : await get("http");
   const result = secure ?? plain;
   let wayback: string[] = [];
   if (result && !signal.aborted) {

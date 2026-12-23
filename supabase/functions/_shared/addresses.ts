@@ -20,12 +20,16 @@ const INTERNAL_SUFFIXES = [
 const BLOCKED_DOMAINS = ["metadata.google.internal", "metadata.azure.com"];
 
 export function normaliseDomain(input: string): string {
-  return input
+  const name = input
     .trim()
     .toLowerCase()
     .replace(/^[a-z]+:\/\//, "")
     .replace(/[/?#].*$/, "")
     .replace(/\.$/, "");
+  // DNS holds an international name such as "bücher.example" in its ASCII form.
+  // eslint-disable-next-line no-control-regex
+  if (/^[\x00-\x7f]*$/.test(name) || !URL.canParse(`https://${name}/`)) return name;
+  return new URL(`https://${name}/`).hostname;
 }
 
 export function isValidDomain(domain: string): { valid: boolean; error?: string } {
@@ -71,6 +75,8 @@ const NON_PUBLIC_BLOCKS: [string, number][] = [
   ["10.0.0.0", 8],
   ["100.64.0.0", 10],
   ["127.0.0.0", 8],
+  // Public by its number, but on Azure it is a service of the machine itself.
+  ["168.63.129.16", 32],
   ["169.254.0.0", 16],
   ["172.16.0.0", 12],
   ["192.0.0.0", 24],
