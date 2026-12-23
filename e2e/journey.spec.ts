@@ -154,7 +154,7 @@ test("from sign-up to a deleted account", async ({ page }) => {
     await expect(page.getByRole("cell", { name: "Scan requested" })).toBeVisible();
     await page.getByLabel("Delete scans after").fill("30");
     await page.getByRole("button", { name: "Save" }).click();
-    await expect(page.getByText("Saved")).toBeVisible();
+    await expect(page.getByText("Saved", { exact: true }).first()).toBeVisible();
     await accessible(page);
     await page.getByLabel("Your password").fill("not the password");
     await page.getByRole("button", { name: "Delete account" }).click();

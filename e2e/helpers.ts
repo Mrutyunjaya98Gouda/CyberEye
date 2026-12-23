@@ -130,6 +130,18 @@ export async function accessible(page: Page) {
         .map((a) => a.finished.catch(() => {}))
     )
   );
+  // Names what makes the page wider than the window.
+  const sideways = () => {
+    const { scrollWidth, clientWidth } = document.documentElement;
+    if (scrollWidth <= clientWidth) return [];
+    return [...document.querySelectorAll("main *")]
+      .filter((e) => !e.closest(".overflow-auto") && e.getBoundingClientRect().right > clientWidth)
+      .map((e) => `${e.tagName} ${e.className} ${e.textContent?.slice(0, 30)}`);
+  };
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    expect.soft(await page.evaluate(sideways), `${page.url()} at ${width} pixels`).toEqual([]);
+  }
   const { violations } = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
     .analyze();

@@ -155,7 +155,7 @@ const Index = () => {
         {/* Previous Scans Selector */}
         {user && recentScans.length > 0 && !isScanning && (
           <Card className="p-4 border-border/50 bg-card/30 backdrop-blur-xs">
-            <div className="flex items-center gap-4">
+            <div className="flex flex-wrap items-center gap-4">
               <div className="flex items-center gap-2 text-sm text-muted-foreground">
                 <History className="h-4 w-4" />
                 <span>Load Previous Scan:</span>
@@ -231,7 +231,7 @@ const Index = () => {
             <StatsCard
               title="Takeover Risk"
               value={currentScanResult.takeoverVulnerable}
-              subtitle="Vulnerable to takeover"
+              subtitle="With evidence"
               icon={Shield}
               variant="destructive"
             />
@@ -241,15 +241,13 @@ const Index = () => {
         {/* Results Section */}
         {!isScanning && hasResults && (
           <div className="space-y-4 animate-slide-up">
-            <div className="flex flex-col lg:flex-row gap-4">
-              <div className="flex-1">
-                <FilterBar
-                  filters={filters}
-                  onChange={setFilters}
-                  resultCount={filteredSubdomains.length}
-                />
-              </div>
-              <div className="flex items-center gap-2">
+            <FilterBar
+              filters={filters}
+              onChange={setFilters}
+              resultCount={filteredSubdomains.length}
+            />
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="flex flex-wrap items-center gap-2">
                 <Suspense fallback={<Skeleton className="h-10 w-32" />}>
                   <AIAssistant
                     domain={currentScanResult.targetDomain}
@@ -268,7 +266,7 @@ const Index = () => {
             </div>
 
             <Tabs defaultValue="table" className="w-full">
-              <TabsList className="bg-card/50 border border-border/50">
+              <TabsList className="h-auto max-w-full flex-wrap bg-card/50 border border-border/50">
                 <TabsTrigger
                   value="table"
                   className="data-[state=active]:bg-primary/10 data-[state=active]:text-brand"

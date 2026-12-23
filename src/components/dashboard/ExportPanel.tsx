@@ -183,12 +183,12 @@ export function ExportPanel({ subdomains, targetDomain }: ExportPanelProps) {
 
   return (
     <Card className="p-4 border-border/50 bg-card/30 backdrop-blur-xs">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Download className="h-4 w-4 text-muted-foreground" />
           <span className="text-sm font-medium text-muted-foreground">Export Results</span>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button variant="outline" size="sm" onClick={exportJson}>
             <FileJson className="h-4 w-4" />
             <span>JSON</span>

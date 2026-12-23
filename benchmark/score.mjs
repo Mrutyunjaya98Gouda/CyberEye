@@ -4,11 +4,12 @@ import { readFileSync } from "node:fs";
 const dir = process.argv[2];
 const read = (name) => readFileSync(`${dir}/${name}`, "utf8");
 const { cases } = JSON.parse(read("cases.json"));
+// Tools that ran side by side can write two results on one line.
 const json = (text) =>
   text
-    .split("\n")
-    .filter((l) => l.startsWith("{"))
-    .map((l) => JSON.parse(l));
+    .split(/\n|(?<=\})(?=\{")/)
+    .filter((line) => line.startsWith("{"))
+    .map((line) => JSON.parse(line));
 const answers = {
   cybereye: () => read("cybereye.txt").trim().split("\n"),
   nuclei: () =>

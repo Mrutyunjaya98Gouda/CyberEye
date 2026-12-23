@@ -1,41 +1,43 @@
-# Contributing to CyberEye
+# Contributing
 
-Thank you for your interest in contributing to CyberEye!
+Open an issue before you write a larger change. Report security faults as described in [SECURITY.md](SECURITY.md).
 
-## Getting Started
+## Tests
 
-1. Fork the repository
-2. Clone your fork: `git clone https://github.com/yourusername/CyberEye.git`
-3. Create a branch: `git checkout -b feature/your-feature-name`
-4. Make your changes
-5. Run tests: `npm test`, `npm run test:functions` and `npm run test:database`
-6. Commit your changes: `git commit -m 'Add some feature'`
-7. Push to the branch: `git push origin feature/your-feature-name`
-8. Open a Pull Request
+One command installs everything, builds and runs all tests. It needs Docker, `openssl` and `psql`, and `npx playwright install chromium` once.
 
-## Development Guidelines
+```bash
+npm run verify
+```
 
-### Code Style
+| Command                                    | What it tests                                                                               | Needs                                      |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| `npm test`                                 | User interface                                                                              | Node.js                                    |
+| `npm run test:functions`                   | Scanner and request handling, with fuzzing and a floor of 85% branch coverage for each file | `npm ci --prefix tools`                    |
+| `npm run test:database`                    | Access rules, queue, upgrade, rollback, backup                                              | A PostgreSQL server in the `PG*` variables |
+| `supabase/tests/full_disk.sh`              | A full disk while results are saved                                                         | Docker                                     |
+| `e2e/stack.sh up`, then `npm run test:e2e` | Everything together in a browser, with attacks, failures and load                           | Docker, `psql`                             |
 
-- We use Prettier for code formatting - run `npm run format` before committing
-- Follow TypeScript best practices
-- Write meaningful commit messages
+Tests must never contact the internet. The end-to-end tests use an internal Docker network with made-up domains.
 
-### Testing
+## Layout
 
-- Add tests for new features
-- Ensure all tests pass: `npm test`
-- Maintain test coverage
+```
+src/                           React app
+supabase/migrations/           Tables, access rules, queue
+supabase/functions/_shared/    Scanner: proof, addresses, DNS and HTTP, rules
+supabase/functions/*/          Request handlers
+supabase/functions/tests/      Tests of both
+supabase/tests/                Database tests
+e2e/                           End-to-end tests and their lab
+benchmark/                     Comparison with other tools
+deploy/                        Configuration of the web container
+scripts/                       Local start and release files
+```
 
-### Pull Request Process
+## Changes
 
-1. Update the README.md with details of changes if needed
-2. The PR will be merged once you have the sign-off from a maintainer
-
-## Code of Conduct
-
-Be respectful and inclusive in all interactions.
-
-## Questions?
-
-Feel free to open an issue for any questions or concerns.
+- Never edit a migration that is on `master`. Add a new one.
+- A promise in [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) needs a test that attacks it.
+- A takeover rule needs the alias of the service and the text of its page for unclaimed names.
+- `git commit` runs Prettier and ESLint.
