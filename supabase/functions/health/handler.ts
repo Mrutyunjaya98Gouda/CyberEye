@@ -1,7 +1,7 @@
 import { json, serve } from "../_shared/http.ts";
 import { log } from "../_shared/log.ts";
 
-export const VERSION = "3.0.0";
+export const VERSION = "3.0.1";
 const LATE_SECONDS = 600;
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

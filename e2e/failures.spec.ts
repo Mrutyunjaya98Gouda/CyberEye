@@ -39,6 +39,32 @@ test("a scan survives a worker that is killed halfway", async () => {
   expect(await scanRow(id)).toMatchObject({ attempts: 2, total_subdomains: 10 });
 });
 
+test("a domain with thousands of web servers does not use up the worker", async () => {
+  test.setTimeout(150_000);
+  const user = await newUser();
+  await verifiedDomain(user, "shop.test");
+  await lab(
+    "records",
+    Object.fromEntries(
+      Array.from({ length: 2_500 }, (_, i) => [
+        `h${i}.shop.test`,
+        [["A", `11.77.0.${100 + (i % 20)}`]],
+      ])
+    )
+  );
+  const id = await requestScan(user, "shop.test");
+  await expect
+    .poll(async () => (await scanRow(id)).status, { timeout: 120_000, intervals: [1_000] })
+    .toBe("completed");
+  // The runtime stops a worker after 2 seconds of processor time. That must not cost a try.
+  expect(await scanRow(id)).toMatchObject({
+    attempts: 1,
+    is_partial: true,
+    total_subdomains: 2_000,
+    error_message: expect.stringContaining("Only the first 2000"),
+  });
+});
+
 test("a DNS failure is not read as a missing record", async () => {
   const user = await newUser();
   const domain = await verifiedDomain(user, "shop.test");

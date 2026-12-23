@@ -84,16 +84,20 @@ function worker(
   over: Partial<WorkerDeps> & {
     rpc?: Record<string, (a: Record<string, unknown>) => Reply>;
     jobs?: number;
+    attempts?: number;
   } = {}
 ) {
   let left = over.jobs ?? 1;
-  const db = database({
-    claim_next_scan: () => ({ data: left-- > 0 ? [job] : [] }),
-    ...over.rpc,
-  });
+  const db = database(
+    {
+      claim_next_scan: () => ({ data: left-- > 0 ? [job] : [] }),
+      ...over.rpc,
+    },
+    { attempts: over.attempts ?? 1 }
+  );
   let task: Promise<void> = Promise.resolve();
   const contacted: string[] = [];
-  const handle = createWorker({
+  const deps: WorkerDeps = {
     client: db.client,
     network: {
       resolve: (name) => {
@@ -119,8 +123,9 @@ function worker(
     timeLimitMs: 5_000,
     lifetimeMs: 60_000,
     ...over,
-  });
-  return { ...db, contacted, call: handle, finished: () => task };
+  };
+  const handle = createWorker(deps);
+  return { ...db, deps, contacted, call: handle, finished: () => task };
 }
 
 Deno.test("a worker starts only for a signed-in user or the scheduler", async () => {
@@ -192,6 +197,45 @@ Deno.test("a failed save goes back to the queue", async () => {
   await w.finished();
   assert.equal(w.named("fail_scan")[0].p_retry, true);
   assert.doesNotMatch(String(w.named("fail_scan")[0].p_message), /disk full/);
+});
+
+Deno.test("another try after a stop contacts fewer web servers", async () => {
+  for (const [attempts, checked] of [
+    [1, 250],
+    [2, 200],
+  ]) {
+    const seen = new Set<string>();
+    const w = worker({ attempts });
+    const many = Array.from({ length: 250 }, (_, i) => `n${i}.example.com`);
+    const { network } = w.deps;
+    network.certificateNames = () => Promise.resolve(many);
+    network.resolve = (name) =>
+      Promise.resolve(
+        readDnsReply(
+          many.includes(name)
+            ? { Status: 0, Answer: [{ type: 1, data: `8.8.8.${many.indexOf(name) % 9}` }] }
+            : { Status: 3 }
+        )
+      );
+    network.get = (url) => {
+      seen.add(url);
+      return Promise.resolve({ status: 200, headers: new Headers(), body: "" });
+    };
+    await w.call(post("good"));
+    await w.finished();
+    assert.equal(seen.size, checked);
+    const [saved] = w.named("complete_scan");
+    assert.equal((saved.p_findings as unknown[]).length, 250);
+    assert.equal(saved.p_partial, attempts > 1);
+  }
+});
+
+Deno.test("takes no more scans when the platform is about to stop it", async () => {
+  const w = worker();
+  w.deps.network.leaving = AbortSignal.abort();
+  await w.call(post("good"));
+  await w.finished();
+  assert.deepEqual(w.calls, []);
 });
 
 Deno.test("takes no scan that it could not finish in time", async () => {

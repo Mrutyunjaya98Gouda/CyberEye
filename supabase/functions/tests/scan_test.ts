@@ -319,3 +319,46 @@ Deno.test("a scan that leaves names out is incomplete", async () => {
   assert.equal(out.partial, true);
   assert.match(out.notes.join(), /first 2000/);
 });
+
+Deno.test("saves what it has when the platform is about to stop the worker", async () => {
+  const leaving = new AbortController();
+  let requests = 0;
+  const out = await runScan(
+    "example.com",
+    { dnsBruteforce: false },
+    deps(Object.fromEntries(names(300).map((n, i) => [n, dns(`8.8.${i % 5}.8`)])), {
+      certificateNames: () => Promise.resolve(names(300)),
+      leaving: leaving.signal,
+      get: () => {
+        if (++requests === 100) leaving.abort();
+        return Promise.resolve({ status: 200, headers: new Headers(), body: "" });
+      },
+    }),
+    5_000
+  );
+  assert.equal(out.findings.length, 300);
+  assert.equal(out.partial, true);
+  assert.equal(out.cancelled, false);
+  assert.ok(requests < 130, `${requests} requests`);
+  assert.match(out.notes.join(), /too much work for one worker: 301 of 301 names/);
+});
+
+Deno.test("a worker that is already leaving contacts nothing", async () => {
+  const contacted: string[] = [];
+  const out = await runScan(
+    "example.com",
+    {},
+    deps(
+      {},
+      {
+        leaving: AbortSignal.abort(),
+        resolve: (name) => {
+          contacted.push(name);
+          return Promise.resolve(none);
+        },
+      }
+    ),
+    5_000
+  );
+  assert.deepEqual([contacted, out.partial], [[], true]);
+});

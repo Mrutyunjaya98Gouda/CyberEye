@@ -6,6 +6,10 @@ import { createWorker } from "./handler.ts";
 // Provided by Supabase. See https://supabase.com/docs/guides/functions/background-tasks
 declare const EdgeRuntime: { waitUntil(task: Promise<unknown>): void } | undefined;
 
+// Supabase sends this shortly before it stops a worker, for example for its processor time.
+const leaving = new AbortController();
+addEventListener("beforeunload", () => leaving.abort());
+
 Deno.serve(
   createWorker({
     client: serviceClient(),
@@ -16,6 +20,7 @@ Deno.serve(
       certificateNames,
       waybackUrls,
       randomLabel: () => "ce-" + crypto.randomUUID().slice(0, 13),
+      leaving: leaving.signal,
     },
     checkProof: (domain, token) => checkProof(domain, token),
     background: (task) => {
