@@ -1,6 +1,8 @@
 # CyberEye
 
-[![CI](https://github.com/Mrutyunjaya98Gouda/CyberEye/actions/workflows/ci.yml/badge.svg)](https://github.com/Mrutyunjaya98Gouda/CyberEye/actions/workflows/ci.yml)
+[![CI](https://github.com/Mrutyunjaya98Gouda/CyberEye/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/Mrutyunjaya98Gouda/CyberEye/actions/workflows/ci.yml?query=branch%3Amaster)
+[![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/Mrutyunjaya98Gouda/CyberEye/badge)](https://scorecard.dev/viewer/?uri=github.com/Mrutyunjaya98Gouda/CyberEye)
 
 CyberEye finds the public subdomains of a domain **that you have proved to control**, checks what each one exposes, and shows the evidence for each takeover risk that it reports. It is a React app with a Supabase backend that you host yourself.
 
@@ -39,18 +41,6 @@ To run it for other people, follow [docs/OPERATIONS.md](docs/OPERATIONS.md).
 
 The risk score is a fixed formula in [`detection.ts`](supabase/functions/_shared/detection.ts). It gives an order for reading and is not a CVSS score.
 
-## What it does not do
-
-- It does not scan ports, contact IPv6 addresses, test for vulnerabilities or run on a schedule.
-- It does not find every subdomain. Tools with dozens of sources, such as subfinder and Amass, find more.
-- It does not check NS or MX records for takeovers, or takeovers through a wildcard record. baddns does.
-- A reported takeover risk is a sign and not a proof. CyberEye never tries to claim a name, and some services ask a new owner for proof.
-- Its only log of actions is the usage list. There are no teams or roles.
-- It does not protect against somebody who controls the DNS of your domain, because DNS is the proof.
-- "Unknown" and "incomplete" mean what they say. CyberEye does not fill gaps with guesses or sample data.
-
-[docs/COMPARISON.md](docs/COMPARISON.md) compares CyberEye with other tools, with measurements and with the points where they are stronger.
-
 ## How it fits together
 
 ```mermaid
@@ -65,6 +55,29 @@ flowchart LR
   fn -->|names| logs[Certificate logs,<br>web archive]
   fn -->|GET, public IPv4 only| target[The verified domain]
 ```
+
+## Evidence
+
+| Claim                                                                                                                                             | Where it is tested                                                                              |
+| ------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Nobody can scan a domain without proof of control, also not by calling the database directly                                                      | [`attacks.spec.ts`](e2e/attacks.spec.ts), [`access_rules.sql`](supabase/tests/access_rules.sql) |
+| One address gets at most 400 requests in a scan                                                                                                   | [`scan_test.ts`](supabase/functions/tests/scan_test.ts)                                         |
+| A scan survives a worker that is killed halfway                                                                                                   | [`failures.spec.ts`](e2e/failures.spec.ts)                                                      |
+| No false alarm on 14 safe names, where nuclei had 9. The author wrote these names, and nuclei and baddns each find takeovers that CyberEye misses | [Benchmark](docs/COMPARISON.md)                                                                 |
+
+The [threat model](docs/THREAT_MODEL.md) names the test for each promise. A hosted Supabase project and a domain on the real internet are [not tested yet](docs/READINESS.md).
+
+## What it does not do
+
+- It does not scan ports, contact IPv6 addresses, test for vulnerabilities or run on a schedule.
+- It does not find every subdomain. Tools with dozens of sources, such as subfinder and Amass, find more.
+- It does not check NS or MX records for takeovers, or takeovers through a wildcard record. baddns does.
+- A reported takeover risk is a sign and not a proof. CyberEye never tries to claim a name, and some services ask a new owner for proof.
+- Its only log of actions is the usage list. There are no teams or roles.
+- It does not protect against somebody who controls the DNS of your domain, because DNS is the proof.
+- "Unknown" and "incomplete" mean what they say. CyberEye does not fill gaps with guesses or sample data.
+
+[docs/COMPARISON.md](docs/COMPARISON.md) compares CyberEye with other tools, with measurements and with the points where they are stronger.
 
 ## Documents
 
