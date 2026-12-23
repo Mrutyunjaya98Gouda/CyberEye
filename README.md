@@ -6,7 +6,7 @@
 
 CyberEye finds the public subdomains of a domain **that you have proved to control**, checks what each one exposes, and shows the evidence for each takeover risk that it reports. It is a React app with a Supabase backend that you host yourself.
 
-**Status: beta.** The latest version is [3.0.0](https://github.com/Mrutyunjaya98Gouda/CyberEye/releases/tag/v3.0.0). The open points are in [docs/READINESS.md](docs/READINESS.md). There has been no independent security review.
+**Status: beta.** The latest version is [3.0.1](https://github.com/Mrutyunjaya98Gouda/CyberEye/releases/tag/v3.0.1). Do not use 3.0.0: it cannot scan a domain with very many web servers. The open points are in [docs/READINESS.md](docs/READINESS.md). There has been no independent security review.
 
 ![A finished scan of a test domain](docs/scan.png)
 
