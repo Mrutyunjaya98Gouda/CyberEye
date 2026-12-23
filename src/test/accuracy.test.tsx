@@ -126,6 +126,8 @@ const mockScanResult: ScanResult = {
   cloudAssets: 1,
   takeoverVulnerable: 1,
   subdomains: mockSubdomains,
+  incomplete: true,
+  notes: "3 DNS lookups failed.",
   scanStarted: new Date().toISOString(),
   scanCompleted: new Date().toISOString(),
 };
@@ -174,7 +176,7 @@ describe("Accuracy Verification", () => {
 
     // Wait for content to load
     await waitFor(() => {
-      expect(screen.getByText("Total Subdomains")).toBeInTheDocument();
+      expect(screen.getByText("Names Found")).toBeInTheDocument();
     });
 
     // Helper to find the Title element that has the specific 'uppercase' class
@@ -188,11 +190,15 @@ describe("Accuracy Verification", () => {
       expect(titleElement.nextElementSibling).toHaveTextContent(value);
     };
 
-    verifyStat("Total Subdomains", "4");
+    verifyStat("Names Found", "4");
     verifyStat("Active", "3");
     verifyStat("Anomalies", "1");
     verifyStat("Cloud Assets", "1");
     verifyStat("Takeover Risk", "1");
+    // Also for a scan from the past, for which no message pops up.
+    expect(screen.getByRole("note")).toHaveTextContent(
+      "This scan is incomplete. 3 DNS lookups failed."
+    );
   });
 
   it("filters correctly in the UI", async () => {

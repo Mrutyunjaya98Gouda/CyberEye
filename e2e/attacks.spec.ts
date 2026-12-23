@@ -104,6 +104,10 @@ test("the web container does not start with a missing, broken or secret key", ()
   expect(start(url, status.ANON_KEY).status).toBe(0);
   expect(start("", status.PUBLISHABLE_KEY).stderr).toContain("Set SUPABASE_URL");
   expect(start(`${url}; script-src *`, status.PUBLISHABLE_KEY).stderr).toContain("SUPABASE_URL");
+  expect(start(`${url}\n"; script-src *`, status.PUBLISHABLE_KEY).stderr).toContain("SUPABASE_URL");
+  expect(start(url, `${status.PUBLISHABLE_KEY}\n"; alert(1); "`).stderr).toContain(
+    "Set SUPABASE_PUBLISHABLE_KEY"
+  );
   expect(start(url, "").stderr).toContain("Set SUPABASE_PUBLISHABLE_KEY");
   expect(start(url, "sb_secret_abc").stderr).toContain("This is the secret key");
   expect(start(url, status.SERVICE_ROLE_KEY).stderr).toContain("This is the secret key");

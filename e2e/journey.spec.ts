@@ -77,15 +77,16 @@ test("from sign-up to a deleted account", async ({ page }) => {
     await page.getByRole("button", { name: "Start Scan" }).click();
     await expect(page.getByText("Scan in progress")).toBeVisible();
     await page.reload();
-    await expect(page.getByText("Total Subdomains")).toBeVisible({ timeout: 40_000 });
+    await expect(page.getByText("Names Found")).toBeVisible({ timeout: 40_000 });
   });
 
   await test.step("the results are what the lab contains", async () => {
     const names = await page.locator("tbody button[aria-expanded]").allTextContents();
     expect(names.sort()).toEqual(
-      ["api", "away", "dead", "docs", "ipv6", "legacy-portal", "old", "vpn", "www"].map(
-        (label) => `${label}.shop.test`
-      )
+      ["api", "away", "dead", "docs", "ipv6", "legacy-portal", "old", "vpn", "www"]
+        .map((label) => `${label}.shop.test`)
+        .concat("shop.test")
+        .sort()
     );
     const { data: rows } = await admin.from("subdomains").select("*").like("name", "%.shop.test");
     const row = (label: string) => rows!.find((r) => r.name === `${label}.shop.test`)!;
@@ -101,7 +102,10 @@ test("from sign-up to a deleted account", async ({ page }) => {
   await test.step("only names of the domain were contacted", async () => {
     const hosts = [...new Set((await lab("requests")).map((r) => r.host))].sort();
     expect(hosts).toEqual(
-      ["api", "away", "docs", "legacy-portal", "www"].map((label) => `${label}.shop.test`)
+      ["api", "away", "docs", "legacy-portal", "www"]
+        .map((label) => `${label}.shop.test`)
+        .concat("shop.test")
+        .sort()
     );
   });
 
@@ -113,7 +117,7 @@ test("from sign-up to a deleted account", async ({ page }) => {
     await expect(page.getByText("<img src=x onerror=alert(1)>")).toBeVisible();
     await accessible(page);
     await page.getByRole("tab", { name: "Graph View" }).click();
-    await expect(page.getByRole("img", { name: /Graph of 9 subdomains/ })).toBeVisible();
+    await expect(page.getByRole("img", { name: /Graph of 10 names/ })).toBeVisible();
     await accessible(page);
 
     for (const [button, start] of [
