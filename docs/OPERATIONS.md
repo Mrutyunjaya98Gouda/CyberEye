@@ -2,7 +2,7 @@
 
 ## Set up a hosted installation
 
-You need a [Supabase](https://supabase.com) project, a place that runs a container with HTTPS in front, and this repository. Allow about 30 minutes. These steps follow Supabase's documentation. They have been tested against a local Supabase and **not** against a hosted project.
+You need a [Supabase](https://supabase.com) project, a place that runs a container with HTTPS in front, and this repository, or both archives of a release. Allow about 30 minutes. These steps follow Supabase's documentation. They have been tested against a local Supabase and **not** against a hosted project.
 
 1. Create a project in the Supabase dashboard and save its database password in a password manager.
 2. Install the tools and connect the repository. The project ID is the part before `.supabase.co` in the project's address.
@@ -69,7 +69,7 @@ Functions (`supabase secrets set NAME=value`):
 
 Development uses `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in `.env.local`, which `npm run local` writes.
 
-Fixed limits, all in the newest migration: 3 waiting scans and 1 running scan for each user, 5 running scans in total, 10 scans an hour for each user and each domain, 50 domains for each user, 3 tries for each scan.
+Fixed limits, all in the migration `20261223120000_ownership_queue_retention.sql`: 3 waiting scans and 1 running scan for each user, 5 running scans in total, 10 scans an hour for each user and each domain, 50 domains for each user, 3 tries for each scan.
 
 ## Health and logs
 

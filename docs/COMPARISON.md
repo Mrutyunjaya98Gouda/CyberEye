@@ -12,9 +12,9 @@ Checked on 23 December 2026. CyberEye is a small tool for people who want to wat
 | Takeovers from the rules of baddns       | 19 of 50 | 15 of 50 | 49 of 50 |
 | Other takeovers                          |   6 of 6 |   3 of 6 |   3 of 6 |
 | False alarms on safe names               |  0 of 14 |  9 of 14 |  0 of 14 |
-| Web requests                             |      140 |     1072 |      534 |
+| Web requests                             |      140 |     1074 |      534 |
 | Web requests to names outside the domain |        0 |        2 |        0 |
-| Seconds                                  |        1 |        9 |       22 |
+| Seconds                                  |        2 |        9 |       34 |
 
 Measured on a virtual machine with 4 threads of an Intel Xeon at 2.10 GHz and 16 GB of memory.
 
@@ -25,6 +25,7 @@ Measured on a virtual machine with 4 threads of an Intel Xeon at 2.10 GHz and 16
 - The names in the last two groups were written by the author of CyberEye. They are cases that seemed likely, not a sample of the internet. A different choice gives other numbers.
 - nuclei's false alarms are pages of the owner that contain the same text as a hosting service, such as "project not found" from an own API. Its templates do not ask where the name leads. That also has a good side: nuclei finds services behind names whose alias nobody has listed.
 - baddns asks the registries whether a domain is free. It could not do that in the closed network, so its miss of the unregistered domain does not count against it.
+- The table is from the newest run. The one before gave the same results in the first four rows. The number of requests of nuclei and the seconds change a little.
 - The time is no fair race. nuclei checks each name against all of its templates, and baddns starts anew for each name.
 - [subzy](https://github.com/PentestPad/subzy) is missing, because it loads its rules from the internet when it starts.
 
@@ -36,7 +37,7 @@ Measured on a virtual machine with 4 threads of an Intel Xeon at 2.10 GHz and 16
 | --------------------------------------- | ------------------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------ | --------------------------- | -------------------------- |
 | Asks for proof of control               | yes                             | [yes](https://docs.detectify.com/getting-started/asset-verification)           | no                                                                       | no                          | no                         |
 | Reads the proof again before every scan | yes                             | no, the record may be removed after the check                                  | -                                                                        | -                           | -                          |
-| Sources for names                       | 2 certificate logs, a word list | certificate logs, DNS, a word list                                             | 58 source packages                                                       | -                           | zone walking and transfers |
+| Sources for names                       | 2 certificate logs, a word list | certificate logs, DNS, a word list                                             | more than 50 source packages                                             | -                           | zone walking and transfers |
 | Repeats by itself                       | **no**                          | takeover checks every 8 hours                                                  | no                                                                       | no                          | no                         |
 | Tests for vulnerabilities               | **no**                          | yes                                                                            | no                                                                       | yes, thousands of templates | no                         |
 | NS, MX and wildcard takeovers           | **no**                          | not stated                                                                     | -                                                                        | no                          | yes                        |

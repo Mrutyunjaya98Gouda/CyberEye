@@ -18,4 +18,8 @@
 
 **No exceptions in the content policy.** Two libraries add `<style>` elements. One is replaced by 30 lines of our own and the other gets its CSS from a file, instead of allowing inline styles for everything.
 
+**Fewer guesses instead of false names.** Some wildcard records give another address each time. Then an address says nothing about whether a guessed name is real, so CyberEye leaves out guesses without an alias and says so. Names from certificates stay.
+
+**A person starts a release.** The workflow makes a draft and no tag. GitHub makes the tag when the draft is published, so a failed run leaves nothing behind.
+
 **Native lists.** The Radix select and scroll area write HTML as text, which Trusted Types refuses. The browser's own elements also work better with phones and screen readers.
