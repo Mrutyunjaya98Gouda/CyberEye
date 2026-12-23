@@ -1,4 +1,4 @@
-import { Eye, Radar, User, LogOut, Settings, BarChart3 } from "lucide-react";
+import { BarChart3, Eye, Globe, LogOut, Radar, Settings, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -8,17 +8,19 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/hooks/useAuth";
-import { useNavigate, useLocation } from "react-router-dom";
+import { Link, NavLink, useNavigate } from "react-router-dom";
 import { cn } from "@/lib/utils";
+
+const LINKS = [
+  { to: "/", label: "Scan", icon: Eye },
+  { to: "/domains", label: "Domains", icon: Globe },
+  { to: "/dashboard", label: "Dashboard", icon: BarChart3 },
+  { to: "/history", label: "History", icon: Radar },
+];
 
 export function Header() {
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
-  const location = useLocation();
-
-  const isHome = location.pathname === "/";
-  const isDashboard = location.pathname === "/dashboard";
-  const isHistory = location.pathname === "/history";
 
   const handleSignOut = async () => {
     await signOut();
@@ -29,70 +31,44 @@ export function Header() {
     <header className="border-b border-border/50 bg-card/30 backdrop-blur-xs sticky top-0 z-50">
       <div className="container mx-auto px-6 py-4">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3 cursor-pointer" onClick={() => navigate("/")}>
-            <div className="relative">
-              <Eye className="h-8 w-8 text-brand" />
-              <div className="absolute -top-1 -right-1 h-3 w-3 bg-primary rounded-full animate-pulse" />
-            </div>
-            <div>
-              <h1 className="text-xl font-bold font-mono text-foreground tracking-tight">
+          <Link to="/" className="flex items-center gap-3">
+            <Eye className="h-8 w-8 text-brand" aria-hidden="true" />
+            <span>
+              <span className="block text-xl font-bold font-mono tracking-tight">
                 CYBER<span className="text-brand">EYE</span>
-              </h1>
-              <p className="text-xs text-muted-foreground font-mono">
-                Advanced Attack Surface Intelligence
-              </p>
-            </div>
-          </div>
+              </span>
+              <span className="block text-xs text-muted-foreground font-mono">
+                Subdomain discovery
+              </span>
+            </span>
+          </Link>
 
           <div className="flex items-center gap-6">
-            <nav className="hidden md:flex items-center gap-2 text-sm">
-              <button
-                onClick={() => navigate("/")}
-                className={cn(
-                  "transition-all px-3 py-1.5 rounded-md flex items-center gap-2 font-mono text-xs",
-                  isHome
-                    ? "bg-primary/15 text-brand border border-primary/30 font-semibold"
-                    : "text-muted-foreground hover:text-foreground hover:bg-muted/30"
-                )}
-              >
-                <div className="relative">
-                  {isHome && (
-                    <div className="absolute -top-1 -right-1 h-1.5 w-1.5 bg-primary rounded-full animate-pulse" />
-                  )}
-                  <Eye className="h-4 w-4" />
-                </div>
-                <span>Home</span>
-              </button>
-              <button
-                onClick={() => navigate("/dashboard")}
-                className={cn(
-                  "transition-all px-3 py-1.5 rounded-md flex items-center gap-2 font-mono text-xs",
-                  isDashboard
-                    ? "bg-primary/15 text-brand border border-primary/30 font-semibold"
-                    : "text-muted-foreground hover:text-foreground hover:bg-muted/30"
-                )}
-              >
-                <BarChart3 className="h-4 w-4" />
-                <span>Dashboard</span>
-              </button>
-              <button
-                onClick={() => navigate("/history")}
-                className={cn(
-                  "transition-all px-3 py-1.5 rounded-md flex items-center gap-2 font-mono text-xs",
-                  isHistory
-                    ? "bg-primary/15 text-brand border border-primary/30 font-semibold"
-                    : "text-muted-foreground hover:text-foreground hover:bg-muted/30"
-                )}
-              >
-                <Radar className="h-4 w-4" />
-                <span>History</span>
-              </button>
+            <nav aria-label="Main" className="hidden md:flex items-center gap-2">
+              {LINKS.map(({ to, label, icon: Icon }) => (
+                <NavLink
+                  key={to}
+                  to={to}
+                  end
+                  className={({ isActive }) =>
+                    cn(
+                      "transition-colors px-3 py-1.5 rounded-md border flex items-center gap-2 font-mono text-xs",
+                      isActive
+                        ? "bg-primary/15 text-brand border-primary/30 font-semibold"
+                        : "border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/30"
+                    )
+                  }
+                >
+                  <Icon className="h-4 w-4" aria-hidden="true" />
+                  {label}
+                </NavLink>
+              ))}
             </nav>
 
             {user ? (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="sm" className="gap-2">
+                  <Button variant="ghost" size="sm" className="gap-2" aria-label="Account menu">
                     <User className="h-4 w-4" />
                     <span className="hidden sm:inline text-xs font-mono truncate max-w-[120px]">
                       {user.email}
@@ -100,14 +76,12 @@ export function Header() {
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-48">
-                  <DropdownMenuItem onClick={() => navigate("/dashboard")}>
-                    <BarChart3 className="h-4 w-4 mr-2" />
-                    Dashboard
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => navigate("/history")}>
-                    <Radar className="h-4 w-4 mr-2" />
-                    Scan History
-                  </DropdownMenuItem>
+                  {LINKS.map(({ to, label, icon: Icon }) => (
+                    <DropdownMenuItem key={to} className="md:hidden" onClick={() => navigate(to)}>
+                      <Icon className="h-4 w-4 mr-2" />
+                      {label}
+                    </DropdownMenuItem>
+                  ))}
                   <DropdownMenuItem onClick={() => navigate("/settings")}>
                     <Settings className="h-4 w-4 mr-2" />
                     Settings

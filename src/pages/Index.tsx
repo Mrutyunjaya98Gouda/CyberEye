@@ -45,6 +45,7 @@ import {
 import { useScans } from "@/hooks/useScans";
 import { useAuth } from "@/hooks/useAuth";
 import { fetchScans } from "@/lib/scans";
+import { Link } from "react-router-dom";
 import { FilterOptions, defaultScanResult, ScanOptions } from "@/types/subdomain";
 import {
   Globe,
@@ -137,7 +138,8 @@ const Index = () => {
     <div className="min-h-screen bg-background">
       <Header />
 
-      <main className="container mx-auto px-6 py-8 space-y-8">
+      <main id="main" className="container px-6 py-8 space-y-8">
+        <h1 className="sr-only">CyberEye scan</h1>
         {/* Scan Input */}
         <ScanInput onScan={handleScan} isScanning={isScanning} />
 
@@ -146,7 +148,12 @@ const Index = () => {
           <div className="text-center py-8 space-y-4">
             <div className="flex items-center justify-center gap-3 text-muted-foreground">
               <Shield className="h-8 w-8 text-brand/50" />
-              <p className="text-sm font-mono">Sign in to run a scan</p>
+              <p className="text-sm font-mono">
+                <Link to="/auth" className="text-brand underline underline-offset-4">
+                  Sign in
+                </Link>{" "}
+                to run a scan
+              </p>
             </div>
           </div>
         )}
@@ -160,7 +167,7 @@ const Index = () => {
                 <span>Load Previous Scan:</span>
               </div>
               <Select value={selectedPreviousScan} onValueChange={handleLoadPreviousScan}>
-                <SelectTrigger className="w-[300px] bg-background/50">
+                <SelectTrigger className="w-[300px] bg-background/50" aria-label="Previous scan">
                   <SelectValue placeholder="Select a previous scan..." />
                 </SelectTrigger>
                 <SelectContent>
@@ -328,7 +335,7 @@ const Index = () => {
             <p className="text-muted-foreground max-w-md mx-auto">
               {foundNothing
                 ? `The scan of ${currentScanResult.targetDomain} finished and found no subdomains.`
-                : "Enter a domain that you own or have permission to test."}
+                : "Choose one of your verified domains."}
             </p>
           </div>
         )}
@@ -337,8 +344,10 @@ const Index = () => {
       <footer className="border-t border-border py-6 mt-auto">
         <div className="container mx-auto px-6">
           <div className="flex items-center justify-between text-xs text-muted-foreground font-mono">
-            <span>CYBEREYE v2.1.0</span>
-            <span>Scan only domains you own or have permission to test</span>
+            <span>CYBEREYE v{__APP_VERSION__}</span>
+            <Link to="/status" className="underline underline-offset-4">
+              Status
+            </Link>
           </div>
         </div>
       </footer>

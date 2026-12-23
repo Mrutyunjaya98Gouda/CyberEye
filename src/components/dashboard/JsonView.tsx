@@ -19,26 +19,6 @@ export function JsonView({ subdomains }: JsonViewProps) {
     setTimeout(() => setCopied(false), 2000);
   };
 
-  // Escape HTML entities to prevent XSS attacks
-  const escapeHtml = (str: string): string => {
-    return str
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;")
-      .replace(/'/g, "&#039;");
-  };
-
-  const highlightJson = (json: string) => {
-    // First escape HTML entities, then apply syntax highlighting
-    const escaped = escapeHtml(json);
-    return escaped
-      .replace(/&quot;([^&]+)&quot;:/g, '<span class="text-info">&quot;$1&quot;</span>:')
-      .replace(/: &quot;([^&]*)&quot;/g, ': <span class="text-success">&quot;$1&quot;</span>')
-      .replace(/: (\d+)/g, ': <span class="text-warning">$1</span>')
-      .replace(/: (true|false|null)/g, ': <span class="text-brand">$1</span>');
-  };
-
   return (
     <Card className="border-border/50 bg-card/30 backdrop-blur-xs overflow-hidden">
       <div className="p-4 border-b border-border/50 flex items-center justify-between">
@@ -62,11 +42,8 @@ export function JsonView({ subdomains }: JsonViewProps) {
           )}
         </Button>
       </div>
-      <div className="p-4 max-h-[600px] overflow-auto">
-        <pre
-          className="font-mono text-xs text-foreground/80 leading-relaxed"
-          dangerouslySetInnerHTML={{ __html: highlightJson(jsonString) }}
-        />
+      <div className="p-4 max-h-[600px] overflow-auto" tabIndex={0} role="region" aria-label="JSON">
+        <pre className="font-mono text-xs text-foreground/80 leading-relaxed">{jsonString}</pre>
       </div>
     </Card>
   );

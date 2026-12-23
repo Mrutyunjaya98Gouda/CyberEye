@@ -106,7 +106,8 @@ export function AIAssistant({ domain, subdomains, onPredictionsReady }: AIAssist
             AI Reconnaissance Assistant
           </DialogTitle>
           <DialogDescription>
-            Suggestions from a language model. They are guesses, so check them before acting.
+            Suggestions from a language model. They are guesses, so check them before acting. The
+            names in this list are sent to the AI provider of this server.
           </DialogDescription>
         </DialogHeader>
 

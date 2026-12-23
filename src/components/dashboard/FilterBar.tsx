@@ -64,6 +64,7 @@ export function FilterBar({ filters, onChange, resultCount }: FilterBarProps) {
             <Input
               type="text"
               placeholder="Search subdomains..."
+              aria-label="Search subdomains"
               value={filters.keyword}
               onChange={(e) => onChange({ ...filters, keyword: e.target.value })}
               className="pl-9 h-9 bg-background/50"
@@ -71,39 +72,42 @@ export function FilterBar({ filters, onChange, resultCount }: FilterBarProps) {
           </div>
 
           <div className="flex flex-wrap gap-2">
-            <Badge
-              variant={filters.activeOnly ? "success" : "outline"}
-              className="cursor-pointer hover:bg-success/20 transition-colors"
+            <button
+              type="button"
+              aria-pressed={filters.activeOnly}
               onClick={() => toggleFilter("activeOnly")}
             >
-              Active Only
-            </Badge>
-            <Badge
-              variant={filters.anomaliesOnly ? "anomaly" : "outline"}
-              className="cursor-pointer hover:bg-destructive/20 transition-colors"
+              <Badge variant={filters.activeOnly ? "success" : "outline"}>Active Only</Badge>
+            </button>
+            <button
+              type="button"
+              aria-pressed={filters.anomaliesOnly}
               onClick={() => toggleFilter("anomaliesOnly")}
             >
-              Anomalies
-            </Badge>
-            <Badge
-              variant={filters.cloudAssetsOnly ? "cloud" : "outline"}
-              className="cursor-pointer hover:bg-info/20 transition-colors"
+              <Badge variant={filters.anomaliesOnly ? "anomaly" : "outline"}>Anomalies</Badge>
+            </button>
+            <button
+              type="button"
+              aria-pressed={filters.cloudAssetsOnly}
               onClick={() => toggleFilter("cloudAssetsOnly")}
             >
-              Cloud Assets
-            </Badge>
-            <Badge
-              variant={filters.takeoverVulnerable ? "warning" : "outline"}
-              className="cursor-pointer hover:bg-warning/20 transition-colors"
+              <Badge variant={filters.cloudAssetsOnly ? "cloud" : "outline"}>Cloud Assets</Badge>
+            </button>
+            <button
+              type="button"
+              aria-pressed={filters.takeoverVulnerable}
               onClick={() => toggleFilter("takeoverVulnerable")}
             >
-              Takeover Risk
-            </Badge>
+              <Badge variant={filters.takeoverVulnerable ? "warning" : "outline"}>
+                Takeover Risk
+              </Badge>
+            </button>
           </div>
 
           <div className="flex items-center gap-3 min-w-[180px]">
             <span className="text-xs text-muted-foreground whitespace-nowrap">Min Score:</span>
             <Slider
+              aria-label="Lowest risk score"
               value={[filters.minScore]}
               onValueChange={([value]) => onChange({ ...filters, minScore: value })}
               max={100}

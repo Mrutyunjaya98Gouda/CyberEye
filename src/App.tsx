@@ -6,6 +6,8 @@ import { AuthProvider } from "@/hooks/useAuth";
 const Index = lazy(() => import("./pages/Index"));
 const Auth = lazy(() => import("./pages/Auth"));
 const History = lazy(() => import("./pages/History"));
+const Domains = lazy(() => import("./pages/Domains"));
+const Status = lazy(() => import("./pages/Status"));
 const Settings = lazy(() => import("./pages/Settings"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const NotFound = lazy(() => import("./pages/NotFound"));
@@ -25,6 +27,8 @@ const App = () => (
           <Route path="/" element={<Index />} />
           <Route path="/auth" element={<Auth />} />
           <Route path="/history" element={<History />} />
+          <Route path="/domains" element={<Domains />} />
+          <Route path="/status" element={<Status />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="*" element={<NotFound />} />

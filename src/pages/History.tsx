@@ -19,7 +19,7 @@ import {
 } from "@/components/ui/select";
 
 type SortOption = "date-desc" | "date-asc" | "target-asc" | "target-desc";
-type FilterStatus = "all" | "completed" | "running" | "failed";
+type FilterStatus = "all" | "pending" | "completed" | "running" | "failed";
 
 const History = () => {
   const { user, loading } = useAuth();
@@ -101,7 +101,7 @@ const History = () => {
       case "failed":
         return <Badge variant="destructive">Failed</Badge>;
       default:
-        return <Badge variant="secondary">Pending</Badge>;
+        return <Badge variant="secondary">Waiting</Badge>;
     }
   };
 
@@ -150,12 +150,13 @@ const History = () => {
               value={filterStatus}
               onValueChange={(value: FilterStatus) => setFilterStatus(value)}
             >
-              <SelectTrigger className="w-[180px]">
+              <SelectTrigger className="w-[180px]" aria-label="Filter by status">
                 <SelectValue placeholder="Filter by status" />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Statuses</SelectItem>
                 <SelectItem value="completed">Completed</SelectItem>
+                <SelectItem value="pending">Waiting</SelectItem>
                 <SelectItem value="running">Running</SelectItem>
                 <SelectItem value="failed">Failed</SelectItem>
               </SelectContent>
@@ -165,7 +166,7 @@ const History = () => {
           <div className="flex items-center gap-2 w-full sm:w-auto">
             <ArrowUpDown className="h-4 w-4 text-muted-foreground" />
             <Select value={sortBy} onValueChange={(value: SortOption) => setSortBy(value)}>
-              <SelectTrigger className="w-[180px]">
+              <SelectTrigger className="w-[180px]" aria-label="Sort by">
                 <SelectValue placeholder="Sort by" />
               </SelectTrigger>
               <SelectContent>
@@ -185,7 +186,7 @@ const History = () => {
         {filteredAndSortedScans.length === 0 ? (
           <Card className="p-12 text-center border-border/50 bg-card/30">
             <Globe className="h-12 w-12 text-brand/30 mx-auto mb-4" />
-            <h3 className="text-lg font-mono text-foreground">No scans found</h3>
+            <h2 className="text-lg font-mono text-foreground">No scans found</h2>
             <p className="text-sm text-muted-foreground mt-2">
               {scans.length === 0
                 ? "Start your first reconnaissance scan to see results here"
@@ -209,7 +210,8 @@ const History = () => {
                   <div className="space-y-2">
                     <div className="flex items-center gap-3">
                       <Globe className="h-5 w-5 text-brand" />
-                      <span
+                      <button
+                        type="button"
                         className="font-mono text-lg text-foreground hover:underline cursor-pointer"
                         onClick={(e) => {
                           e.stopPropagation();
@@ -217,7 +219,7 @@ const History = () => {
                         }}
                       >
                         {scan.target_domain}
-                      </span>
+                      </button>
                       {getStatusBadge(scan.status)}
                     </div>
                     <div className="flex items-center gap-4 text-xs text-muted-foreground">
@@ -278,6 +280,7 @@ const History = () => {
                       <Button
                         variant="ghost"
                         size="icon"
+                        aria-label={`Delete scan of ${scan.target_domain}`}
                         onClick={(e) => {
                           e.stopPropagation();
                           deleteScan(scan.id);

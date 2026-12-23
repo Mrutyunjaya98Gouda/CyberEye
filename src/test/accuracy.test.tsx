@@ -6,7 +6,10 @@ import { Toaster } from "sonner";
 import { ScanResult, Subdomain } from "@/types/subdomain";
 
 vi.mock("@/integrations/supabase/client", () => ({ supabase: {} }));
-vi.mock("@/lib/scans", () => ({ fetchScans: () => Promise.resolve([]) }));
+vi.mock("@/lib/scans", () => ({
+  fetchScans: () => Promise.resolve([]),
+  fetchDomains: () => Promise.resolve([]),
+}));
 
 // Mock Auth
 vi.mock("@/hooks/useAuth", () => ({

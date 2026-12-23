@@ -136,7 +136,7 @@ const Dashboard = () => {
               </Badge>
             </div>
             <div className="text-3xl font-bold font-mono text-brand">{stats.totalScans}</div>
-            <div className="text-xs text-muted-foreground mt-1">Scans Completed</div>
+            <div className="text-xs text-muted-foreground mt-1">Scans</div>
           </Card>
 
           <Card className="p-5 border-border/50 bg-card/50 hover:border-primary/30 transition-all">
@@ -225,9 +225,10 @@ const Dashboard = () => {
             ) : (
               <div className="space-y-3">
                 {stats.recentScans.map((scan) => (
-                  <div
+                  <button
+                    type="button"
                     key={scan.id}
-                    className="flex items-center justify-between p-3 rounded-lg bg-muted/30 hover:bg-muted/50 transition-colors cursor-pointer"
+                    className="w-full text-left flex items-center justify-between p-3 rounded-lg bg-muted/30 hover:bg-muted/50 transition-colors cursor-pointer"
                     onClick={() => navigate(`/history`)}
                   >
                     <div className="flex items-center gap-3">
@@ -247,7 +248,7 @@ const Dashboard = () => {
                       </span>
                       <Eye className="h-4 w-4 text-muted-foreground" />
                     </div>
-                  </div>
+                  </button>
                 ))}
               </div>
             )}
