@@ -28,7 +28,6 @@ export function toSubdomain(row: SubdomainRow): Subdomain {
     firstSeen: row.first_seen ?? row.created_at,
     lastSeen: row.last_seen ?? row.created_at,
     waybackUrls: row.wayback_urls ?? [],
-    ports: (row.ports ?? []) as unknown as Subdomain["ports"],
   };
 }
 

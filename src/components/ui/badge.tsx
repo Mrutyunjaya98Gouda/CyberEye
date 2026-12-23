@@ -4,7 +4,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const badgeVariants = cva(
-  "inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 font-mono",
+  "inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-hidden focus:ring-2 focus:ring-ring focus:ring-offset-2 font-mono",
   {
     variants: {
       variant: {
@@ -15,9 +15,9 @@ const badgeVariants = cva(
           "border-transparent bg-destructive text-destructive-foreground hover:bg-destructive/80",
         outline: "text-foreground border-border",
         success: "border-transparent bg-success/20 text-success border-success/30",
-        warning: "border-transparent bg-accent/20 text-accent border-accent/30",
+        warning: "border-transparent bg-warning/20 text-warning border-warning/30",
         info: "border-transparent bg-info/20 text-info border-info/30",
-        cyber: "border-primary/50 bg-primary/10 text-primary",
+        cyber: "border-primary/50 bg-primary/10 text-brand",
         anomaly: "border-destructive/50 bg-destructive/10 text-destructive",
         cloud: "border-info/50 bg-info/10 text-info",
       },

@@ -9,7 +9,7 @@ interface ScanProgressProps {
 
 export function ScanProgress({ progress, status, currentTask }: ScanProgressProps) {
   return (
-    <Card className="p-6 border-primary/30 bg-card/50 backdrop-blur-sm animate-pulse-glow">
+    <Card className="p-6 border-primary/30 bg-card/50 backdrop-blur-xs animate-pulse-glow">
       <div className="space-y-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -17,11 +17,9 @@ export function ScanProgress({ progress, status, currentTask }: ScanProgressProp
               <div className="h-3 w-3 rounded-full bg-primary animate-ping absolute" />
               <div className="h-3 w-3 rounded-full bg-primary" />
             </div>
-            <span className="font-mono text-primary text-sm uppercase tracking-wider">
-              {status}
-            </span>
+            <span className="font-mono text-brand text-sm uppercase tracking-wider">{status}</span>
           </div>
-          <span className="font-mono text-primary text-lg font-bold">{progress}%</span>
+          <span className="font-mono text-brand text-lg font-bold">{progress}%</span>
         </div>
 
         <div className="relative">
@@ -37,7 +35,7 @@ export function ScanProgress({ progress, status, currentTask }: ScanProgressProp
         </div>
 
         <div className="flex items-center gap-2 text-xs text-muted-foreground font-mono">
-          <span className="text-primary">&gt;</span>
+          <span className="text-brand">&gt;</span>
           <span className="truncate">{currentTask}</span>
         </div>
 

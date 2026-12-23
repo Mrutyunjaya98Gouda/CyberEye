@@ -1,4 +1,5 @@
-project_id = "vjcigwowqykzsrpxlndu"
+# Names the local containers. "supabase link" keeps the ID of a hosted project outside this file.
+project_id = "cybereye"
 
 # The platform checks the token here, and each function then looks up the user.
 [functions.subdomain-scan]

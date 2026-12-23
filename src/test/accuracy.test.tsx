@@ -43,10 +43,6 @@ const mockSubdomains: Subdomain[] = [
     firstSeen: new Date().toISOString(),
     lastSeen: new Date().toISOString(),
     waybackUrls: [],
-    ports: [
-      { port: 80, service: "http", state: "open" },
-      { port: 443, service: "https", state: "open" },
-    ],
   },
   {
     id: "2",
@@ -68,7 +64,6 @@ const mockSubdomains: Subdomain[] = [
     firstSeen: new Date().toISOString(),
     lastSeen: new Date().toISOString(),
     waybackUrls: [],
-    ports: [],
   },
   {
     id: "3",
@@ -90,7 +85,6 @@ const mockSubdomains: Subdomain[] = [
     firstSeen: new Date().toISOString(),
     lastSeen: new Date().toISOString(),
     waybackUrls: [],
-    ports: [{ port: 80, service: "http", state: "open" }],
   },
   {
     id: "4",
@@ -112,7 +106,6 @@ const mockSubdomains: Subdomain[] = [
     firstSeen: new Date().toISOString(),
     lastSeen: new Date().toISOString(),
     waybackUrls: [],
-    ports: [{ port: 80, service: "http", state: "open" }],
   },
 ];
 

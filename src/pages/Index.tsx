@@ -45,7 +45,7 @@ import {
 import { useScans } from "@/hooks/useScans";
 import { useAuth } from "@/hooks/useAuth";
 import { fetchScans } from "@/lib/scans";
-import { FilterOptions, ViewMode, defaultScanResult, ScanOptions } from "@/types/subdomain";
+import { FilterOptions, defaultScanResult, ScanOptions } from "@/types/subdomain";
 import {
   Globe,
   Activity,
@@ -72,7 +72,6 @@ const Index = () => {
     loadPreviousScan,
     clearResults,
   } = useScans();
-  const [viewMode, setViewMode] = useState<ViewMode>("table");
   const [filters, setFilters] = useState<FilterOptions>({
     activeOnly: false,
     anomaliesOnly: false,
@@ -146,7 +145,7 @@ const Index = () => {
         {!authLoading && !user && (
           <div className="text-center py-8 space-y-4">
             <div className="flex items-center justify-center gap-3 text-muted-foreground">
-              <Shield className="h-8 w-8 text-primary/50" />
+              <Shield className="h-8 w-8 text-brand/50" />
               <p className="text-sm font-mono">Sign in to run a scan</p>
             </div>
           </div>
@@ -154,7 +153,7 @@ const Index = () => {
 
         {/* Previous Scans Selector */}
         {user && recentScans.length > 0 && !isScanning && (
-          <Card className="p-4 border-border/50 bg-card/30 backdrop-blur-sm">
+          <Card className="p-4 border-border/50 bg-card/30 backdrop-blur-xs">
             <div className="flex items-center gap-4">
               <div className="flex items-center gap-2 text-sm text-muted-foreground">
                 <History className="h-4 w-4" />
@@ -269,29 +268,25 @@ const Index = () => {
               </Suspense>
             </div>
 
-            <Tabs
-              defaultValue="table"
-              className="w-full"
-              onValueChange={(v) => setViewMode(v as ViewMode)}
-            >
+            <Tabs defaultValue="table" className="w-full">
               <TabsList className="bg-card/50 border border-border/50">
                 <TabsTrigger
                   value="table"
-                  className="data-[state=active]:bg-primary/10 data-[state=active]:text-primary"
+                  className="data-[state=active]:bg-primary/10 data-[state=active]:text-brand"
                 >
                   <Table className="h-4 w-4 mr-2" />
                   Table View
                 </TabsTrigger>
                 <TabsTrigger
                   value="graph"
-                  className="data-[state=active]:bg-primary/10 data-[state=active]:text-primary"
+                  className="data-[state=active]:bg-primary/10 data-[state=active]:text-brand"
                 >
                   <Share2 className="h-4 w-4 mr-2" />
                   Graph View
                 </TabsTrigger>
                 <TabsTrigger
                   value="json"
-                  className="data-[state=active]:bg-primary/10 data-[state=active]:text-primary"
+                  className="data-[state=active]:bg-primary/10 data-[state=active]:text-brand"
                 >
                   <Code className="h-4 w-4 mr-2" />
                   Raw JSON
@@ -324,7 +319,7 @@ const Index = () => {
         {!isScanning && !hasResults && (
           <div className="text-center py-16 space-y-4">
             <div className="relative inline-block">
-              <Globe className="h-16 w-16 text-primary/30 mx-auto animate-float" />
+              <Globe className="h-16 w-16 text-brand/30 mx-auto animate-float" />
               <div className="absolute -top-2 -right-2 h-4 w-4 bg-primary/50 rounded-full animate-pulse" />
             </div>
             <h2 className="text-xl font-mono text-foreground">

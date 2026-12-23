@@ -239,7 +239,7 @@ export function ReportGenerator({ scanResult, subdomains }: ReportGeneratorProps
       yPos += 6;
 
       pdf.setFont("helvetica", "normal");
-      subdomains.forEach((sub, index) => {
+      subdomains.forEach((sub) => {
         checkPageBreak(6);
 
         const name = sub.name.length > 45 ? sub.name.substring(0, 42) + "..." : sub.name;
@@ -401,10 +401,8 @@ export function ReportGenerator({ scanResult, subdomains }: ReportGeneratorProps
       </DialogTrigger>
       <DialogContent className="bg-card border-border">
         <DialogHeader>
-          <DialogTitle className="text-primary font-mono">Generate Report</DialogTitle>
-          <DialogDescription>
-            Export a comprehensive security report for {scanResult.targetDomain}
-          </DialogDescription>
+          <DialogTitle className="text-brand font-mono">Generate Report</DialogTitle>
+          <DialogDescription>Save a report about {scanResult.targetDomain}</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 pt-4">
@@ -412,7 +410,7 @@ export function ReportGenerator({ scanResult, subdomains }: ReportGeneratorProps
             <div className="flex items-center justify-between">
               <div>
                 <h4 className="font-medium">PDF Report</h4>
-                <p className="text-sm text-muted-foreground">Professional formatted document</p>
+                <p className="text-sm text-muted-foreground">Summary and list of names</p>
               </div>
               <Button variant="outline" onClick={generatePDF} disabled={isGenerating}>
                 {isGenerating ? (
@@ -431,7 +429,7 @@ export function ReportGenerator({ scanResult, subdomains }: ReportGeneratorProps
             <div className="flex items-center justify-between">
               <div>
                 <h4 className="font-medium">HTML Report</h4>
-                <p className="text-sm text-muted-foreground">Interactive web-based report</p>
+                <p className="text-sm text-muted-foreground">One page that opens in a browser</p>
               </div>
               <Button variant="outline" onClick={generateHTML}>
                 <Download className="h-4 w-4 mr-2" />

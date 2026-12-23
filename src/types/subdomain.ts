@@ -23,11 +23,10 @@ export interface Subdomain {
   takeoverVulnerable: boolean;
   takeoverType: string | null;
   cnameRecord: string | null;
-  dnsRecords: Record<string, any>;
+  dnsRecords: { A?: string[]; AAAA?: string[]; CNAME?: string | null };
   firstSeen: string;
   lastSeen: string;
   waybackUrls: string[];
-  ports: { port: number; service: string; state: string }[];
 }
 
 export interface ScanResult {
@@ -51,8 +50,6 @@ export interface ScanOptions {
   techFingerprint?: boolean;
   takeoverCheck?: boolean;
 }
-
-export type ViewMode = "table" | "graph" | "json";
 
 export interface FilterOptions {
   activeOnly: boolean;

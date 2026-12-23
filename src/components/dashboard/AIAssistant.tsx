@@ -95,13 +95,13 @@ export function AIAssistant({ domain, subdomains, onPredictionsReady }: AIAssist
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
         <Button variant="outline" size="sm" className="border-primary/30 hover:border-primary">
-          <Brain className="h-4 w-4 mr-2 text-primary" />
+          <Brain className="h-4 w-4 mr-2 text-brand" />
           AI Assistant
         </Button>
       </DialogTrigger>
       <DialogContent className="bg-card border-border max-w-2xl max-h-[85vh]">
         <DialogHeader>
-          <DialogTitle className="text-primary font-mono flex items-center gap-2">
+          <DialogTitle className="text-brand font-mono flex items-center gap-2">
             <Sparkles className="h-5 w-5" />
             AI Reconnaissance Assistant
           </DialogTitle>

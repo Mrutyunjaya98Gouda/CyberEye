@@ -26,7 +26,6 @@ const hostile: Subdomain = {
   firstSeen: "2026-01-01",
   lastSeen: "2026-01-01",
   waybackUrls: [],
-  ports: [],
 };
 
 let saved: Blob[] = [];

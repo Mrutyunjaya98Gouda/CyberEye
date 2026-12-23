@@ -20,7 +20,7 @@ const CLAIM_ERRORS: Record<string, [string, number]> = {
 };
 
 export interface HandlerDeps {
-  // deno-lint-ignore no-explicit-any
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   client: any;
   network: Omit<ScanDeps, "report">;
   /** Keeps the function alive after the response is sent. */

@@ -131,7 +131,7 @@ const History = () => {
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <h1 className="text-2xl font-bold font-mono text-foreground">
-              Scan <span className="text-primary">History</span>
+              Scan <span className="text-brand">History</span>
             </h1>
             <p className="text-sm text-muted-foreground mt-1">
               View and manage your past reconnaissance scans
@@ -184,7 +184,7 @@ const History = () => {
 
         {filteredAndSortedScans.length === 0 ? (
           <Card className="p-12 text-center border-border/50 bg-card/30">
-            <Globe className="h-12 w-12 text-primary/30 mx-auto mb-4" />
+            <Globe className="h-12 w-12 text-brand/30 mx-auto mb-4" />
             <h3 className="text-lg font-mono text-foreground">No scans found</h3>
             <p className="text-sm text-muted-foreground mt-2">
               {scans.length === 0
@@ -202,13 +202,13 @@ const History = () => {
             {filteredAndSortedScans.map((scan) => (
               <Card
                 key={scan.id}
-                className="p-6 border-border/50 bg-card/30 backdrop-blur-sm hover:bg-card/50 transition-colors"
+                className="p-6 border-border/50 bg-card/30 backdrop-blur-xs hover:bg-card/50 transition-colors"
                 onClick={() => handleViewDetails(scan)}
               >
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                   <div className="space-y-2">
                     <div className="flex items-center gap-3">
-                      <Globe className="h-5 w-5 text-primary" />
+                      <Globe className="h-5 w-5 text-brand" />
                       <span
                         className="font-mono text-lg text-foreground hover:underline cursor-pointer"
                         onClick={(e) => {
@@ -254,7 +254,7 @@ const History = () => {
                           <div className="text-xs text-muted-foreground">Anomalies</div>
                         </div>
                         <div className="text-center hidden sm:block">
-                          <div className="font-mono font-bold text-accent">
+                          <div className="font-mono font-bold text-warning">
                             {scan.takeover_vulnerable}
                           </div>
                           <div className="text-xs text-muted-foreground">Takeover</div>

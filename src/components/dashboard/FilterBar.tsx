@@ -38,7 +38,7 @@ export function FilterBar({ filters, onChange, resultCount }: FilterBarProps) {
     filters.minScore > 0;
 
   return (
-    <Card className="p-4 border-border/50 bg-card/30 backdrop-blur-sm">
+    <Card className="p-4 border-border/50 bg-card/30 backdrop-blur-xs">
       <div className="flex flex-col gap-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -47,7 +47,7 @@ export function FilterBar({ filters, onChange, resultCount }: FilterBarProps) {
           </div>
           <div className="flex items-center gap-3">
             <span className="text-xs font-mono text-muted-foreground">
-              Showing <span className="text-primary">{resultCount}</span> results
+              Showing <span className="text-brand">{resultCount}</span> results
             </span>
             {hasActiveFilters && (
               <Button variant="ghost" size="sm" onClick={clearFilters} className="h-7 px-2 text-xs">
@@ -94,7 +94,7 @@ export function FilterBar({ filters, onChange, resultCount }: FilterBarProps) {
             </Badge>
             <Badge
               variant={filters.takeoverVulnerable ? "warning" : "outline"}
-              className="cursor-pointer hover:bg-accent/20 transition-colors"
+              className="cursor-pointer hover:bg-warning/20 transition-colors"
               onClick={() => toggleFilter("takeoverVulnerable")}
             >
               Takeover Risk
@@ -110,7 +110,7 @@ export function FilterBar({ filters, onChange, resultCount }: FilterBarProps) {
               step={5}
               className="w-24"
             />
-            <span className="text-xs font-mono text-primary w-8">{filters.minScore}</span>
+            <span className="text-xs font-mono text-brand w-8">{filters.minScore}</span>
           </div>
         </div>
       </div>

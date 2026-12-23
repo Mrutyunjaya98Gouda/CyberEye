@@ -54,7 +54,7 @@ export function ScanComparison() {
   const loadScans = async () => {
     try {
       setScans(await fetchScans({ completedOnly: true, limit: 20 }));
-    } catch (error) {
+    } catch {
       toast.error("Could not load your scans");
     }
   };
@@ -93,7 +93,7 @@ export function ScanComparison() {
       const incomplete = Boolean(scanData1?.is_partial || scanData2?.is_partial);
 
       setComparison({ added, removed, unchanged, incomplete, statsChange });
-    } catch (error) {
+    } catch {
       toast.error("Failed to compare scans");
     } finally {
       setIsLoading(false);
@@ -144,7 +144,7 @@ export function ScanComparison() {
       </DialogTrigger>
       <DialogContent className="bg-card border-border max-w-2xl max-h-[80vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="text-primary font-mono">Compare Scans</DialogTitle>
+          <DialogTitle className="text-brand font-mono">Compare Scans</DialogTitle>
           <DialogDescription>Select two scans to compare and see what changed</DialogDescription>
         </DialogHeader>
 
@@ -219,7 +219,7 @@ export function ScanComparison() {
               )}
               {/* Stats Changes */}
               <Card className="p-4 bg-muted/20 border-border">
-                <h4 className="font-mono text-sm text-primary mb-3">Statistics Changes</h4>
+                <h4 className="font-mono text-sm text-brand mb-3">Statistics Changes</h4>
                 <div className="grid gap-2">
                   <StatChange label="Total Subdomains" value={comparison.statsChange.total} />
                   <StatChange label="Active" value={comparison.statsChange.active} />

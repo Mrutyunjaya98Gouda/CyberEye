@@ -180,7 +180,7 @@ export function ExportPanel({ subdomains, targetDomain }: ExportPanelProps) {
   };
 
   return (
-    <Card className="p-4 border-border/50 bg-card/30 backdrop-blur-sm">
+    <Card className="p-4 border-border/50 bg-card/30 backdrop-blur-xs">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Download className="h-4 w-4 text-muted-foreground" />

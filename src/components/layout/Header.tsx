@@ -1,4 +1,4 @@
-import { Eye, Radar, Terminal, User, LogOut, Settings, BarChart3 } from "lucide-react";
+import { Eye, Radar, User, LogOut, Settings, BarChart3 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -26,17 +26,17 @@ export function Header() {
   };
 
   return (
-    <header className="border-b border-border/50 bg-card/30 backdrop-blur-sm sticky top-0 z-50">
+    <header className="border-b border-border/50 bg-card/30 backdrop-blur-xs sticky top-0 z-50">
       <div className="container mx-auto px-6 py-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3 cursor-pointer" onClick={() => navigate("/")}>
             <div className="relative">
-              <Eye className="h-8 w-8 text-primary" />
+              <Eye className="h-8 w-8 text-brand" />
               <div className="absolute -top-1 -right-1 h-3 w-3 bg-primary rounded-full animate-pulse" />
             </div>
             <div>
               <h1 className="text-xl font-bold font-mono text-foreground tracking-tight">
-                CYBER<span className="text-primary">EYE</span>
+                CYBER<span className="text-brand">EYE</span>
               </h1>
               <p className="text-xs text-muted-foreground font-mono">
                 Advanced Attack Surface Intelligence
@@ -51,7 +51,7 @@ export function Header() {
                 className={cn(
                   "transition-all px-3 py-1.5 rounded-md flex items-center gap-2 font-mono text-xs",
                   isHome
-                    ? "bg-primary/15 text-primary border border-primary/30 shadow-[0_0_12px_rgba(var(--primary),0.2)] font-semibold"
+                    ? "bg-primary/15 text-brand border border-primary/30 font-semibold"
                     : "text-muted-foreground hover:text-foreground hover:bg-muted/30"
                 )}
               >
@@ -68,7 +68,7 @@ export function Header() {
                 className={cn(
                   "transition-all px-3 py-1.5 rounded-md flex items-center gap-2 font-mono text-xs",
                   isDashboard
-                    ? "bg-primary/15 text-primary border border-primary/30 shadow-[0_0_12px_rgba(var(--primary),0.2)] font-semibold"
+                    ? "bg-primary/15 text-brand border border-primary/30 font-semibold"
                     : "text-muted-foreground hover:text-foreground hover:bg-muted/30"
                 )}
               >
@@ -80,7 +80,7 @@ export function Header() {
                 className={cn(
                   "transition-all px-3 py-1.5 rounded-md flex items-center gap-2 font-mono text-xs",
                   isHistory
-                    ? "bg-primary/15 text-primary border border-primary/30 shadow-[0_0_12px_rgba(var(--primary),0.2)] font-semibold"
+                    ? "bg-primary/15 text-brand border border-primary/30 font-semibold"
                     : "text-muted-foreground hover:text-foreground hover:bg-muted/30"
                 )}
               >

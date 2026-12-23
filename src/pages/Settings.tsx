@@ -43,13 +43,13 @@ const Settings = () => {
       <Header />
       <main className="container mx-auto px-6 py-8 space-y-6 max-w-3xl">
         <h1 className="text-2xl font-bold font-mono text-foreground flex items-center gap-3">
-          <SettingsIcon className="h-6 w-6 text-primary" />
+          <SettingsIcon className="h-6 w-6 text-brand" />
           Settings
         </h1>
 
         <Card className="p-6 bg-card/30 border-border/50 space-y-4">
           <h2 className="font-mono font-semibold flex items-center gap-2">
-            <User className="h-5 w-5 text-primary" />
+            <User className="h-5 w-5 text-brand" />
             Account
           </h2>
           <p className="text-sm text-muted-foreground">
@@ -63,7 +63,7 @@ const Settings = () => {
 
         <Card className="p-6 bg-card/30 border-border/50 space-y-4">
           <h2 className="font-mono font-semibold flex items-center gap-2">
-            <Database className="h-5 w-5 text-primary" />
+            <Database className="h-5 w-5 text-brand" />
             Your data
           </h2>
           <p className="text-sm text-muted-foreground">

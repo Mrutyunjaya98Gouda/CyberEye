@@ -35,15 +35,15 @@ export function JsonView({ subdomains }: JsonViewProps) {
     return escaped
       .replace(/&quot;([^&]+)&quot;:/g, '<span class="text-info">&quot;$1&quot;</span>:')
       .replace(/: &quot;([^&]*)&quot;/g, ': <span class="text-success">&quot;$1&quot;</span>')
-      .replace(/: (\d+)/g, ': <span class="text-accent">$1</span>')
-      .replace(/: (true|false|null)/g, ': <span class="text-primary">$1</span>');
+      .replace(/: (\d+)/g, ': <span class="text-warning">$1</span>')
+      .replace(/: (true|false|null)/g, ': <span class="text-brand">$1</span>');
   };
 
   return (
-    <Card className="border-border/50 bg-card/30 backdrop-blur-sm overflow-hidden">
+    <Card className="border-border/50 bg-card/30 backdrop-blur-xs overflow-hidden">
       <div className="p-4 border-b border-border/50 flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <span className="font-mono text-sm text-primary">RAW JSON OUTPUT</span>
+          <span className="font-mono text-sm text-brand">RAW JSON OUTPUT</span>
           <span className="text-xs text-muted-foreground font-mono">
             ({subdomains.length} records)
           </span>

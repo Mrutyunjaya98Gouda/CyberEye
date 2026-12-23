@@ -35,11 +35,11 @@ export function ScanInput({ onScan, isScanning }: ScanInputProps) {
   };
 
   return (
-    <Card className="p-6 border-primary/20 bg-card/50 backdrop-blur-sm">
+    <Card className="p-6 border-primary/20 bg-card/50 backdrop-blur-xs">
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="flex items-center gap-2 mb-4">
           <div className="h-2 w-2 rounded-full bg-primary animate-pulse" />
-          <span className="text-sm font-mono text-primary">RECONNAISSANCE CONSOLE</span>
+          <span className="text-sm font-mono text-brand">RECONNAISSANCE CONSOLE</span>
         </div>
 
         <div className="flex gap-3">
