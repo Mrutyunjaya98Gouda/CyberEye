@@ -102,6 +102,16 @@ export async function resolveDNS(
   throw failure;
 }
 
+/** True only if every resolver says that nothing exists at or below this name. */
+export async function isMissing(
+  name: string,
+  signal?: AbortSignal,
+  ask: Ask = askResolver
+): Promise<boolean> {
+  const replies = await Promise.all(RESOLVERS.map((r) => ask(r, name, "A", signal)));
+  return replies.every((reply) => reply.Status === NXDOMAIN);
+}
+
 // ---- Proof of control ----
 // Follows draft-ietf-dnsop-domain-verification-techniques: a label with an
 // underscore, which cannot be a host name, and a random token for each user.

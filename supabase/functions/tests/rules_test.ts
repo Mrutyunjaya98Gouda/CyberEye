@@ -10,7 +10,6 @@ import {
   calculateRiskScore,
   detectAnomaly,
   detectCloudProvider,
-  detectTakeover,
   detectTechnologies,
   type RiskInput,
 } from "../_shared/detection.ts";
@@ -122,22 +121,6 @@ Deno.test("recognises cloud providers from the CNAME", () => {
   assert.equal(detectCloudProvider("a.example.com", "x.azurewebsites.net"), "azure");
   assert.equal(detectCloudProvider("a.example.com", "my-app.herokuapp.com"), "heroku");
   assert.equal(detectCloudProvider("a.example.com", null), null);
-});
-
-Deno.test("a hosted service is a takeover risk only when it says the name is free", () => {
-  assert.deepEqual(detectTakeover("me.github.io", "<h1>My site</h1> built in 2404"), {
-    vulnerable: false,
-    service: null,
-  });
-  assert.deepEqual(detectTakeover("me.github.io", "There isn't a GitHub Pages site here."), {
-    vulnerable: true,
-    service: "GitHub Pages",
-  });
-  assert.deepEqual(detectTakeover("me.github.io", null), { vulnerable: false, service: null });
-  assert.deepEqual(detectTakeover("host.example.net", "NoSuchBucket"), {
-    vulnerable: false,
-    service: null,
-  });
 });
 
 Deno.test("reads technologies from headers and cookies", () => {

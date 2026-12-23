@@ -22,6 +22,7 @@ const base = {
   "docs.shop.test": [["CNAME", "shop.github.io"]],
   "away.shop.test": [["A", WEB]],
   "shop.github.io": [["A", WEB]],
+  "azurewebsites.net": [["A", WEB]],
   "victim.test": [["A", WEB]],
   "slow.test": [["A", WEB]],
 };

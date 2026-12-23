@@ -84,6 +84,7 @@ ALTER TABLE public.scans
   -- A worker may write only while it holds the lease. Each claim gets a new one.
   ADD COLUMN lease_token UUID,
   ADD COLUMN lease_expires_at TIMESTAMPTZ;
+ALTER TABLE public.subdomains ADD COLUMN takeover_evidence TEXT;
 CREATE INDEX idx_scans_queue ON public.scans (created_at) WHERE status = 'pending';
 CREATE INDEX idx_scans_running ON public.scans (lease_expires_at) WHERE status = 'running';
 
@@ -232,11 +233,11 @@ BEGIN
   INSERT INTO public.subdomains (
     scan_id, name, status, ip_addresses, http_status, https_status, technologies, server,
     cloud_provider, risk_score, is_anomaly, anomaly_reason, takeover_vulnerable, takeover_type,
-    cname_record, dns_records, wayback_urls
+    takeover_evidence, cname_record, dns_records, wayback_urls
   )
   SELECT p_scan_id, f.name, f.status, f.ip_addresses, f.http_status, f.https_status,
          f.technologies, f.server, f.cloud_provider, f.risk_score, f.is_anomaly,
-         f.anomaly_reason, f.takeover_vulnerable, f.takeover_type, f.cname_record,
+         f.anomaly_reason, f.takeover_vulnerable, f.takeover_type, f.takeover_evidence, f.cname_record,
          f.dns_records, f.wayback_urls
     FROM pg_catalog.jsonb_populate_recordset(NULL::public.subdomains, p_findings) AS f;
 

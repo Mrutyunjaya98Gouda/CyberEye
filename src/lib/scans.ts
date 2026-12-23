@@ -32,6 +32,7 @@ export function toSubdomain(row: SubdomainRow): Subdomain {
     anomalyReason: row.anomaly_reason,
     takeoverVulnerable: row.takeover_vulnerable ?? false,
     takeoverType: row.takeover_type,
+    takeoverEvidence: row.takeover_evidence,
     cnameRecord: row.cname_record,
     dnsRecords: (row.dns_records ?? {}) as Subdomain["dnsRecords"],
     firstSeen: row.first_seen ?? row.created_at,

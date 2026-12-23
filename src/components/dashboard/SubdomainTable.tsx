@@ -287,6 +287,11 @@ export function SubdomainTable({ subdomains }: SubdomainTableProps) {
                                 <Badge variant="destructive">{subdomain.takeoverType}</Badge>
                               </div>
                             )}
+                            {subdomain.takeoverEvidence && (
+                              <p className="break-words text-muted-foreground">
+                                {subdomain.takeoverEvidence}
+                              </p>
+                            )}
                             {subdomain.anomalyReason && (
                               <div className="flex justify-between">
                                 <span className="text-muted-foreground">Anomaly:</span>

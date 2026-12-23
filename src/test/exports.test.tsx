@@ -21,6 +21,7 @@ const hostile: Subdomain = {
   anomalyReason: null,
   takeoverVulnerable: false,
   takeoverType: null,
+  takeoverEvidence: null,
   cnameRecord: null,
   dnsRecords: {},
   firstSeen: "2026-01-01",

@@ -173,7 +173,7 @@ export function ReportGenerator({ scanResult, subdomains }: ReportGeneratorProps
         pdf.setTextColor(255, 0, 0);
         pdf.setFontSize(12);
         pdf.setFont("helvetica", "bold");
-        pdf.text("Subdomain Takeover Vulnerabilities", 25, yPos);
+        pdf.text("Subdomain Takeover Risks", 25, yPos);
         yPos += 8;
 
         pdf.setTextColor(50, 50, 50);
@@ -181,8 +181,12 @@ export function ReportGenerator({ scanResult, subdomains }: ReportGeneratorProps
         pdf.setFont("helvetica", "normal");
         takeoverVuln.slice(0, 10).forEach((sub) => {
           checkPageBreak(8);
-          pdf.text(`• ${sub.name} - Type: ${sub.takeoverType || "Unknown"}`, 30, yPos);
-          yPos += 6;
+          const lines = pdf.splitTextToSize(
+            `• ${sub.name} - ${sub.takeoverType}. ${sub.takeoverEvidence ?? ""}`,
+            150
+          );
+          pdf.text(lines, 30, yPos);
+          yPos += 5 * lines.length + 1;
         });
         yPos += 8;
       }
@@ -277,6 +281,13 @@ export function ReportGenerator({ scanResult, subdomains }: ReportGeneratorProps
   };
 
   const generateHTML = () => {
+    const takeovers = subdomains
+      .filter((sub) => sub.takeoverVulnerable)
+      .map(
+        (sub) =>
+          `<li>${escapeHtml(sub.name)} (${escapeHtml(sub.takeoverType ?? "")}): ${escapeHtml(sub.takeoverEvidence ?? "")}</li>`
+      )
+      .join("");
     const html = `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -376,6 +387,7 @@ export function ReportGenerator({ scanResult, subdomains }: ReportGeneratorProps
         </tbody>
       </table>
     </div>
+    ${takeovers ? `<div class="card"><h2>Takeover Risks</h2><ul>${takeovers}</ul></div>` : ""}
   </div>
 </body>
 </html>`;

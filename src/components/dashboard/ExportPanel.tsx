@@ -30,6 +30,7 @@ export function ExportPanel({ subdomains, targetDomain }: ExportPanelProps) {
       "anomaly_reason",
       "takeover_vulnerable",
       "takeover_type",
+      "takeover_evidence",
       "technologies",
       "server",
       "cname_record",
@@ -50,6 +51,7 @@ export function ExportPanel({ subdomains, targetDomain }: ExportPanelProps) {
       csvCell(sub.anomalyReason),
       sub.takeoverVulnerable,
       csvCell(sub.takeoverType),
+      csvCell(sub.takeoverEvidence),
       csvCell(sub.technologies.join(";")),
       csvCell(sub.server),
       csvCell(sub.cnameRecord),
@@ -112,7 +114,7 @@ export function ExportPanel({ subdomains, targetDomain }: ExportPanelProps) {
         md += `### ${sub.name}\n`;
         md += `- **Risk Score:** ${sub.riskScore}/100\n`;
         md += `- **Status:** ${sub.status}\n`;
-        if (sub.takeoverVulnerable) md += `- **🚨 Takeover Vulnerable:** ${sub.takeoverType}\n`;
+        if (sub.takeoverVulnerable) md += `- **🚨 Takeover risk:** ${sub.takeoverType}\n`;
         if (sub.isAnomaly) md += `- **⚡ Anomaly:** ${escapeMarkdown(sub.anomalyReason ?? "")}\n`;
         if (sub.cloudProvider) md += `- **Cloud Provider:** ${sub.cloudProvider}\n`;
         if (sub.technologies.length > 0)
@@ -124,11 +126,11 @@ export function ExportPanel({ subdomains, targetDomain }: ExportPanelProps) {
     // Takeover vulnerabilities section
     const takeoverSubs = subdomains.filter((s) => s.takeoverVulnerable);
     if (takeoverSubs.length > 0) {
-      md += `## 🔓 Subdomain Takeover Vulnerabilities\n\n`;
-      md += `| Subdomain | Type | CNAME | Status |\n`;
-      md += `|-----------|------|-------|--------|\n`;
+      md += `## 🔓 Subdomain Takeover Risks\n\n`;
+      md += `| Subdomain | Type | Evidence | Status |\n`;
+      md += `|-----------|------|----------|--------|\n`;
       for (const sub of takeoverSubs) {
-        md += `| ${sub.name} | ${sub.takeoverType || "Unknown"} | ${escapeMarkdown(sub.cnameRecord || "N/A")} | ${sub.status} |\n`;
+        md += `| ${sub.name} | ${sub.takeoverType || "Unknown"} | ${escapeMarkdown(sub.takeoverEvidence || sub.cnameRecord || "N/A")} | ${sub.status} |\n`;
       }
       md += `\n`;
     }

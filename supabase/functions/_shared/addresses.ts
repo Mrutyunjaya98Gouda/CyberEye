@@ -105,3 +105,8 @@ export function isPublicIPv4(ip: string): boolean {
     return Math.floor(value / size) === Math.floor(toNumber(base)! / size);
   });
 }
+
+/** The part of a name that somebody registers, such as "example.co.uk". */
+export function registeredDomain(name: string): string | null {
+  return getDomain(name);
+}

@@ -146,6 +146,7 @@ export type Database = {
           scan_id: string;
           server: string | null;
           status: Database["public"]["Enums"]["subdomain_status"];
+          takeover_evidence: string | null;
           takeover_type: string | null;
           takeover_vulnerable: boolean | null;
           technologies: string[] | null;
@@ -171,6 +172,7 @@ export type Database = {
           scan_id: string;
           server?: string | null;
           status?: Database["public"]["Enums"]["subdomain_status"];
+          takeover_evidence?: string | null;
           takeover_type?: string | null;
           takeover_vulnerable?: boolean | null;
           technologies?: string[] | null;
@@ -195,6 +197,7 @@ export type Database = {
           scan_id?: string;
           server?: string | null;
           status?: Database["public"]["Enums"]["subdomain_status"];
+          takeover_evidence?: string | null;
           takeover_type?: string | null;
           takeover_vulnerable?: boolean | null;
           technologies?: string[] | null;

@@ -16,6 +16,7 @@ function deps(names: Record<string, DnsResult>, over: Partial<ScanDeps> = {}): S
     get: () =>
       Promise.resolve({ status: 200, headers: new Headers({ server: "nginx" }), body: "" }),
     certificateNames: () => Promise.resolve([]),
+    isMissing: () => Promise.resolve(false),
     waybackUrls: () => Promise.resolve([]),
     report: () => Promise.resolve(true),
     randomLabel: () => "random",

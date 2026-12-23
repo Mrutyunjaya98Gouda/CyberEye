@@ -103,6 +103,7 @@ function worker(
       },
       get: () => Promise.resolve({ status: 200, headers: new Headers(), body: "" }),
       certificateNames: () => Promise.resolve([]),
+      isMissing: () => Promise.resolve(false),
       waybackUrls: () => Promise.resolve([]),
       randomLabel: () => "random",
     },

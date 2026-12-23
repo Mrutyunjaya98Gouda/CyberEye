@@ -22,6 +22,8 @@ export interface Subdomain {
   anomalyReason: string | null;
   takeoverVulnerable: boolean;
   takeoverType: string | null;
+  /** What the scan saw. Also set for an alias that leads nowhere. */
+  takeoverEvidence: string | null;
   cnameRecord: string | null;
   dnsRecords: { A?: string[]; AAAA?: string[]; CNAME?: string | null };
   firstSeen: string;

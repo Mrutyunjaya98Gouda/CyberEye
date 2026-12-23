@@ -10,6 +10,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 SUPABASE="${SUPABASE:-npx --yes supabase@3.8.0}"
+export SUPABASE_TELEMETRY_DISABLED=1
 OUT="$PWD/e2e/.output"
 RUNTIME=supabase_edge_runtime_cybereye   # the name that the local gateway expects
 RUNTIME_IMAGE=supabase/edge-runtime:v1.83.0

@@ -1,5 +1,5 @@
 import { serviceClient } from "../_shared/client.ts";
-import { checkProof, resolveDNS, safeGet } from "../_shared/net.ts";
+import { checkProof, isMissing, resolveDNS, safeGet } from "../_shared/net.ts";
 import { certificateNames, waybackUrls } from "../_shared/sources.ts";
 import { createWorker } from "./handler.ts";
 
@@ -12,6 +12,7 @@ Deno.serve(
     network: {
       resolve: (name, signal) => resolveDNS(name, signal),
       get: safeGet,
+      isMissing: (name, signal) => isMissing(name, signal),
       certificateNames,
       waybackUrls,
       randomLabel: () => "ce-" + crypto.randomUUID().slice(0, 13),

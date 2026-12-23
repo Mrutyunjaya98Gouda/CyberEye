@@ -56,54 +56,6 @@ const CLOUD_PATTERNS: Record<string, RegExp[]> = {
   netlify: [/\.netlify\.app$/i, /\.netlify\.com$/i],
 };
 
-// A service is listed only with text that it shows for an unclaimed name.
-const TAKEOVER_FINGERPRINTS: Record<string, { patterns: RegExp[]; errorSignatures: string[] }> = {
-  "AWS S3": {
-    patterns: [/\.s3\.amazonaws\.com$/i, /\.s3-[a-z0-9-]+\.amazonaws\.com$/i],
-    errorSignatures: ["NoSuchBucket", "The specified bucket does not exist"],
-  },
-  "GitHub Pages": {
-    patterns: [/\.github\.io$/i],
-    errorSignatures: ["There isn't a GitHub Pages site here"],
-  },
-  Heroku: {
-    patterns: [/\.herokuapp\.com$/i],
-    errorSignatures: [
-      "no-such-app",
-      "There is no app configured at that hostname",
-      "herokucdn.com/error-pages",
-    ],
-  },
-  Azure: {
-    patterns: [/\.azurewebsites\.net$/i, /\.cloudapp\.azure\.com$/i],
-    errorSignatures: ["404 Web Site not found"],
-  },
-  Pantheon: {
-    patterns: [/\.pantheon\.io$/i],
-    errorSignatures: ["404 error unknown site", "The gods are wise"],
-  },
-  Fastly: {
-    patterns: [/\.fastly\.net$/i],
-    errorSignatures: ["Fastly error: unknown domain"],
-  },
-  Shopify: {
-    patterns: [/\.myshopify\.com$/i],
-    errorSignatures: ["Sorry, this shop is currently unavailable"],
-  },
-  Tumblr: {
-    patterns: [/\.tumblr\.com$/i],
-    errorSignatures: ["There's nothing here", "Whatever you were looking for"],
-  },
-  WordPress: {
-    patterns: [/\.wordpress\.com$/i],
-    errorSignatures: ["Do you want to register"],
-  },
-  Ghost: {
-    patterns: [/\.ghost\.io$/i],
-    errorSignatures: ["The thing you were looking for is no longer here"],
-  },
-};
-
 const TECH_SIGNATURES = {
   headers: {
     "x-powered-by": (v: string) => v,
@@ -200,25 +152,6 @@ export function detectAnomaly(
   return match
     ? { isAnomaly: true, reason: `Name suggests a non-public system: ${match.source}` }
     : { isAnomaly: false, reason: null };
-}
-
-/**
- * Reports a takeover risk only with evidence: the CNAME points at a known
- * service, and that service says the name is unclaimed. Pointing at a hosted
- * service is normal and is not a finding.
- */
-export function detectTakeover(
-  cname: string | null,
-  body: string | null
-): { vulnerable: boolean; service: string | null } {
-  if (!cname) return { vulnerable: false, service: null };
-  for (const [service, { patterns, errorSignatures }] of Object.entries(TAKEOVER_FINGERPRINTS)) {
-    if (patterns.some((pattern) => pattern.test(cname))) {
-      const unclaimed = Boolean(body) && errorSignatures.some((text) => body!.includes(text));
-      return { vulnerable: unclaimed, service: unclaimed ? service : null };
-    }
-  }
-  return { vulnerable: false, service: null };
 }
 
 export interface RiskInput {

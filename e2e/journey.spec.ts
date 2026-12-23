@@ -91,6 +91,7 @@ test("from sign-up to a deleted account", async ({ page }) => {
     const row = (label: string) => rows!.find((r) => r.name === `${label}.shop.test`)!;
     expect(row("www")).toMatchObject({ status: "active", https_status: 200, server: "nginx/1.31" });
     expect(row("docs")).toMatchObject({ takeover_vulnerable: true, takeover_type: "GitHub Pages" });
+    expect(row("old")).toMatchObject({ takeover_vulnerable: true, takeover_type: "Azure" });
     expect(row("vpn")).toMatchObject({ status: "unknown", is_anomaly: true });
     expect(row("ipv6").dns_records).toMatchObject({ AAAA: ["2001:db8::1"] });
     expect(row("dead").status).toBe("inactive");
