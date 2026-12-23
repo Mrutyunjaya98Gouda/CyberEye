@@ -234,9 +234,9 @@ export function SubdomainTable({ subdomains }: SubdomainTableProps) {
                     <td colSpan={7} className="px-4 py-4">
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm animate-fade-in">
                         <div className="space-y-2">
-                          <h4 className="text-xs font-medium text-muted-foreground uppercase">
+                          <h3 className="text-xs font-medium text-muted-foreground uppercase">
                             DNS Records
-                          </h4>
+                          </h3>
                           <div className="space-y-1">
                             {subdomain.ipAddresses.map((ip, i) => (
                               <div key={i} className="flex items-center gap-2 font-mono text-xs">
@@ -259,9 +259,9 @@ export function SubdomainTable({ subdomains }: SubdomainTableProps) {
                           </div>
                         </div>
                         <div className="space-y-2">
-                          <h4 className="text-xs font-medium text-muted-foreground uppercase">
+                          <h3 className="text-xs font-medium text-muted-foreground uppercase">
                             Details
-                          </h4>
+                          </h3>
                           <div className="space-y-1 text-xs">
                             {subdomain.server && (
                               <div className="flex justify-between">

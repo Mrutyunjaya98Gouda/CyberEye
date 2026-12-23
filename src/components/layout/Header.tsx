@@ -68,7 +68,12 @@ export function Header() {
             {user ? (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="sm" className="gap-2" aria-label="Account menu">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="gap-2"
+                    aria-label={`Account menu: ${user.email}`}
+                  >
                     <User className="h-4 w-4" />
                     <span className="hidden sm:inline text-xs font-mono truncate max-w-[120px]">
                       {user.email}

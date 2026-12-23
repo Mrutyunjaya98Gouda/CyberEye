@@ -35,13 +35,7 @@ const ScanComparison = lazy(() =>
 const AIAssistant = lazy(() =>
   import("@/components/dashboard/AIAssistant").then((module) => ({ default: module.AIAssistant }))
 );
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Select } from "@/components/ui/select";
 import { useScans } from "@/hooks/useScans";
 import { useAuth } from "@/hooks/useAuth";
 import { fetchScans } from "@/lib/scans";
@@ -166,18 +160,16 @@ const Index = () => {
                 <History className="h-4 w-4" />
                 <span>Load Previous Scan:</span>
               </div>
-              <Select value={selectedPreviousScan} onValueChange={handleLoadPreviousScan}>
-                <SelectTrigger className="w-[300px] bg-background/50" aria-label="Previous scan">
-                  <SelectValue placeholder="Select a previous scan..." />
-                </SelectTrigger>
-                <SelectContent>
-                  {recentScans.map((scan) => (
-                    <SelectItem key={scan.id} value={scan.id}>
-                      {scan.target_domain} - {new Date(scan.created_at).toLocaleDateString()}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Select
+                aria-label="Previous scan"
+                value={selectedPreviousScan}
+                onValueChange={handleLoadPreviousScan}
+                placeholder="Select a previous scan..."
+                options={recentScans.map((scan) => ({
+                  value: scan.id,
+                  label: `${scan.target_domain} - ${new Date(scan.created_at).toLocaleDateString()}`,
+                }))}
+              />
               {scanResult && (
                 <Button variant="ghost" size="sm" onClick={clearResults}>
                   <RefreshCw className="h-4 w-4 mr-2" />

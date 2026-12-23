@@ -4,24 +4,8 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Subdomain } from "@/types/subdomain";
-import {
-  ZoomIn,
-  ZoomOut,
-  RotateCcw,
-  Download,
-  Play,
-  Pause,
-  Target,
-  Sparkles,
-  LayoutGrid,
-} from "lucide-react";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { ZoomIn, ZoomOut, RotateCcw, Download, Play, Pause, Target, Sparkles } from "lucide-react";
+import { Select } from "@/components/ui/select";
 
 interface InteractiveGraphProps {
   subdomains: Subdomain[];
@@ -727,28 +711,29 @@ export function InteractiveGraph({ subdomains, targetDomain }: InteractiveGraphP
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
-          <Select value={layoutMode} onValueChange={(v: LayoutMode) => setLayoutMode(v)}>
-            <SelectTrigger className="w-[120px] h-8 text-xs" aria-label="Graph layout">
-              <LayoutGrid className="h-3 w-3 mr-1" />
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="force">Force</SelectItem>
-              <SelectItem value="radial">Radial</SelectItem>
-              <SelectItem value="cluster">Cluster</SelectItem>
-            </SelectContent>
-          </Select>
+          <Select
+            aria-label="Graph layout"
+            className="h-8 text-xs"
+            value={layoutMode}
+            onValueChange={setLayoutMode}
+            options={[
+              { value: "force", label: "Force" },
+              { value: "radial", label: "Radial" },
+              { value: "cluster", label: "Cluster" },
+            ]}
+          />
 
-          <Select value={colorScheme} onValueChange={(v: ColorScheme) => setColorScheme(v)}>
-            <SelectTrigger className="w-[100px] h-8 text-xs" aria-label="Colour nodes by">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="status">Status</SelectItem>
-              <SelectItem value="risk">Risk</SelectItem>
-              <SelectItem value="cloud">Cloud</SelectItem>
-            </SelectContent>
-          </Select>
+          <Select
+            aria-label="Colour nodes by"
+            className="h-8 text-xs"
+            value={colorScheme}
+            onValueChange={setColorScheme}
+            options={[
+              { value: "status", label: "Status" },
+              { value: "risk", label: "Risk" },
+              { value: "cloud", label: "Cloud" },
+            ]}
+          />
 
           <div className="flex items-center gap-1 border-l border-border pl-2">
             <Button

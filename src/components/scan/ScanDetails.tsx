@@ -85,7 +85,7 @@ export const ScanDetails = ({ scan, open, onOpenChange }: ScanDetailsProps) => {
             <Loader2 className="h-8 w-8 animate-spin text-brand" />
           </div>
         ) : (
-          <ScrollArea className="flex-1 p-6">
+          <ScrollArea aria-label="Details of the scan" className="flex-1 p-6">
             <div className="space-y-6">
               {/* Subdomains Table */}
               <div className="rounded-md border">

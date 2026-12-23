@@ -10,13 +10,7 @@ import { fetchScans, type ScanRow } from "@/lib/scans";
 import { Clock, Globe, Trash2, Filter, ArrowUpDown, Eye } from "lucide-react";
 import { toast } from "sonner";
 import { ScanDetails } from "@/components/scan/ScanDetails";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Select } from "@/components/ui/select";
 
 type SortOption = "date-desc" | "date-asc" | "target-asc" | "target-desc";
 type FilterStatus = "all" | "pending" | "completed" | "running" | "failed";
@@ -147,35 +141,32 @@ const History = () => {
           <div className="flex items-center gap-2 w-full sm:w-auto">
             <Filter className="h-4 w-4 text-muted-foreground" />
             <Select
+              aria-label="Filter by status"
               value={filterStatus}
-              onValueChange={(value: FilterStatus) => setFilterStatus(value)}
-            >
-              <SelectTrigger className="w-[180px]" aria-label="Filter by status">
-                <SelectValue placeholder="Filter by status" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Statuses</SelectItem>
-                <SelectItem value="completed">Completed</SelectItem>
-                <SelectItem value="pending">Waiting</SelectItem>
-                <SelectItem value="running">Running</SelectItem>
-                <SelectItem value="failed">Failed</SelectItem>
-              </SelectContent>
-            </Select>
+              onValueChange={setFilterStatus}
+              options={[
+                { value: "all", label: "All Statuses" },
+                { value: "completed", label: "Completed" },
+                { value: "pending", label: "Waiting" },
+                { value: "running", label: "Running" },
+                { value: "failed", label: "Failed" },
+              ]}
+            />
           </div>
 
           <div className="flex items-center gap-2 w-full sm:w-auto">
             <ArrowUpDown className="h-4 w-4 text-muted-foreground" />
-            <Select value={sortBy} onValueChange={(value: SortOption) => setSortBy(value)}>
-              <SelectTrigger className="w-[180px]" aria-label="Sort by">
-                <SelectValue placeholder="Sort by" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="date-desc">Newest First</SelectItem>
-                <SelectItem value="date-asc">Oldest First</SelectItem>
-                <SelectItem value="target-asc">Target (A-Z)</SelectItem>
-                <SelectItem value="target-desc">Target (Z-A)</SelectItem>
-              </SelectContent>
-            </Select>
+            <Select
+              aria-label="Sort by"
+              value={sortBy}
+              onValueChange={setSortBy}
+              options={[
+                { value: "date-desc", label: "Newest First" },
+                { value: "date-asc", label: "Oldest First" },
+                { value: "target-asc", label: "Target (A-Z)" },
+                { value: "target-desc", label: "Target (Z-A)" },
+              ]}
+            />
           </div>
 
           <div className="ml-auto text-sm text-muted-foreground">

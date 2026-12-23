@@ -6,13 +6,7 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Zap, Settings2 } from "lucide-react";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Select } from "@/components/ui/select";
 import { useAuth } from "@/hooks/useAuth";
 import { fetchDomains } from "@/lib/scans";
 import { ScanOptions } from "@/types/subdomain";
@@ -68,24 +62,14 @@ export function ScanInput({ onScan, isScanning }: ScanInputProps) {
 
         <div className="flex flex-wrap sm:flex-nowrap gap-3">
           <Select
+            aria-label="Domain to scan"
+            className="h-12 flex-1 text-lg"
             value={domain}
             onValueChange={setDomain}
             disabled={isScanning || !verified?.length}
-          >
-            <SelectTrigger
-              className="h-12 text-lg bg-background/50 flex-1"
-              aria-label="Domain to scan"
-            >
-              <SelectValue placeholder="No verified domain" />
-            </SelectTrigger>
-            <SelectContent>
-              {verified?.map((name) => (
-                <SelectItem key={name} value={name}>
-                  {name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+            placeholder="No verified domain"
+            options={(verified ?? []).map((name) => ({ value: name, label: name }))}
+          />
 
           <Popover>
             <PopoverTrigger asChild>

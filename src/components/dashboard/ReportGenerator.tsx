@@ -409,7 +409,7 @@ export function ReportGenerator({ scanResult, subdomains }: ReportGeneratorProps
           <Card className="p-4 bg-muted/30 border-border">
             <div className="flex items-center justify-between">
               <div>
-                <h4 className="font-medium">PDF Report</h4>
+                <h3 className="font-medium">PDF Report</h3>
                 <p className="text-sm text-muted-foreground">Summary and list of names</p>
               </div>
               <Button variant="outline" onClick={generatePDF} disabled={isGenerating}>
@@ -428,7 +428,7 @@ export function ReportGenerator({ scanResult, subdomains }: ReportGeneratorProps
           <Card className="p-4 bg-muted/30 border-border">
             <div className="flex items-center justify-between">
               <div>
-                <h4 className="font-medium">HTML Report</h4>
+                <h3 className="font-medium">HTML Report</h3>
                 <p className="text-sm text-muted-foreground">One page that opens in a browser</p>
               </div>
               <Button variant="outline" onClick={generateHTML}>

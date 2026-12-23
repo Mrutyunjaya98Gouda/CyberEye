@@ -1,19 +1,13 @@
-version: '3.8'
-
 services:
   web:
     build: .
-    ports:
-      - "3000:80"
+    # On this computer only. Put a proxy with HTTPS in front to serve others.
+    ports: ["127.0.0.1:3000:8080"]
     environment:
-      - NODE_ENV=production
+      SUPABASE_URL: ${SUPABASE_URL:?Set it in .env}
+      SUPABASE_PUBLISHABLE_KEY: ${SUPABASE_PUBLISHABLE_KEY:?Set it in .env}
+    read_only: true
+    tmpfs: ["/tmp", "/etc/nginx/conf.d:uid=101"]
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
     restart: unless-stopped
-    
-  # Uncomment if you want to add a reverse proxy
-  # nginx-proxy:
-  #   image: nginx:alpine
-  #   ports:
-  #     - "80:80"
-  #     - "443:443"
-  #   volumes:
-  #     - ./nginx-proxy.conf:/etc/nginx/nginx.conf:ro

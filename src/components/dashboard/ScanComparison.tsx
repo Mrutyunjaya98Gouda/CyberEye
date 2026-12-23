@@ -9,13 +9,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Select } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { fetchScans, fetchSubdomains, type ScanRow } from "@/lib/scans";
 import { useAuth } from "@/hooks/useAuth";
@@ -152,45 +146,33 @@ export function ScanComparison() {
           {/* Scan Selectors */}
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <label className="text-sm text-muted-foreground">Baseline Scan (older)</label>
-              <Select value={scan1} onValueChange={setScan1}>
-                <SelectTrigger className="bg-muted/30">
-                  <SelectValue placeholder="Select scan..." />
-                </SelectTrigger>
-                <SelectContent>
-                  {scans.map((scan) => (
-                    <SelectItem key={scan.id} value={scan.id}>
-                      <div className="flex flex-col">
-                        <span className="font-mono text-xs">{scan.target_domain}</span>
-                        <span className="text-xs text-muted-foreground">
-                          {formatDate(scan.created_at)}
-                        </span>
-                      </div>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <p className="text-sm text-muted-foreground">Baseline Scan (older)</p>
+              <Select
+                aria-label="Baseline scan"
+                className="w-full"
+                value={scan1}
+                onValueChange={setScan1}
+                placeholder="Select scan..."
+                options={scans.map((scan) => ({
+                  value: scan.id,
+                  label: `${scan.target_domain} (${formatDate(scan.created_at)})`,
+                }))}
+              />
             </div>
 
             <div className="space-y-2">
-              <label className="text-sm text-muted-foreground">Comparison Scan (newer)</label>
-              <Select value={scan2} onValueChange={setScan2}>
-                <SelectTrigger className="bg-muted/30">
-                  <SelectValue placeholder="Select scan..." />
-                </SelectTrigger>
-                <SelectContent>
-                  {scans.map((scan) => (
-                    <SelectItem key={scan.id} value={scan.id}>
-                      <div className="flex flex-col">
-                        <span className="font-mono text-xs">{scan.target_domain}</span>
-                        <span className="text-xs text-muted-foreground">
-                          {formatDate(scan.created_at)}
-                        </span>
-                      </div>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <p className="text-sm text-muted-foreground">Comparison Scan (newer)</p>
+              <Select
+                aria-label="Comparison scan"
+                className="w-full"
+                value={scan2}
+                onValueChange={setScan2}
+                placeholder="Select scan..."
+                options={scans.map((scan) => ({
+                  value: scan.id,
+                  label: `${scan.target_domain} (${formatDate(scan.created_at)})`,
+                }))}
+              />
             </div>
           </div>
 
@@ -219,7 +201,7 @@ export function ScanComparison() {
               )}
               {/* Stats Changes */}
               <Card className="p-4 bg-muted/20 border-border">
-                <h4 className="font-mono text-sm text-brand mb-3">Statistics Changes</h4>
+                <h3 className="font-mono text-sm text-brand mb-3">Statistics Changes</h3>
                 <div className="grid gap-2">
                   <StatChange label="Total Subdomains" value={comparison.statsChange.total} />
                   <StatChange label="Active" value={comparison.statsChange.active} />
@@ -255,10 +237,10 @@ export function ScanComparison() {
               {/* New Subdomains */}
               {comparison.added.length > 0 && (
                 <Card className="p-4 bg-muted/20 border-border">
-                  <h4 className="font-mono text-sm text-accent-green mb-3 flex items-center gap-2">
+                  <h3 className="font-mono text-sm text-accent-green mb-3 flex items-center gap-2">
                     <Plus className="h-4 w-4" />
                     New Subdomains ({comparison.added.length})
-                  </h4>
+                  </h3>
                   <div className="flex flex-wrap gap-2 max-h-40 overflow-y-auto">
                     {comparison.added.slice(0, 50).map((name) => (
                       <Badge
@@ -281,10 +263,10 @@ export function ScanComparison() {
               {/* Removed Subdomains */}
               {comparison.removed.length > 0 && (
                 <Card className="p-4 bg-muted/20 border-border">
-                  <h4 className="font-mono text-sm text-accent-red mb-3 flex items-center gap-2">
+                  <h3 className="font-mono text-sm text-accent-red mb-3 flex items-center gap-2">
                     <Minus className="h-4 w-4" />
                     Removed Subdomains ({comparison.removed.length})
-                  </h4>
+                  </h3>
                   <div className="flex flex-wrap gap-2 max-h-40 overflow-y-auto">
                     {comparison.removed.slice(0, 50).map((name) => (
                       <Badge
