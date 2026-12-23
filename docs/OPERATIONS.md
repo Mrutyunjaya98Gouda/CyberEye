@@ -35,7 +35,7 @@ You need a [Supabase](https://supabase.com) project, a place that runs a contain
    SELECT vault.create_secret('THE_SECRET', 'cybereye_worker_secret');
    ```
 
-6. In the dashboard, under **Authentication**: set the Site URL to the address of your website, keep "Confirm email" on, set the shortest password to 12 characters, and connect a mail server, because Supabase's own one sends only a few mails an hour. If the installation is not meant for everybody, turn sign-ups off and invite people.
+6. In the dashboard, under **Authentication**: set the Site URL to the address of your website, keep "Confirm email" on, set the shortest password to 12 characters, turn on "Require current password when changing password", "Require reauthentication when changing password" and the confirmation of a new address through both addresses, and connect a mail server, because Supabase's own one sends only a few mails an hour. If the installation is not meant for everybody, turn sign-ups off and invite people.
 7. Start the website. Both values are on the project's **API Keys** page. Use the publishable key, never the secret one. The container refuses to start with a secret key.
 
    ```bash

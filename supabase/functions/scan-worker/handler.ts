@@ -29,6 +29,17 @@ interface Job {
   domain_token: string;
 }
 
+/**
+ * Postgres refuses the whole result if one text has a NUL or half a character in it, and
+ * the owner of a scanned server or name server chooses many of these texts.
+ */
+export function storable<T>(findings: T): T {
+  return JSON.parse(JSON.stringify(findings), (_key, value) =>
+    // eslint-disable-next-line no-control-regex
+    typeof value === "string" ? value.replace(/[\u0000-\u001f\u007f]/g, "").toWellFormed() : value
+  );
+}
+
 export function createWorker(deps: WorkerDeps) {
   const { client } = deps;
 
@@ -91,7 +102,7 @@ export function createWorker(deps: WorkerDeps) {
       }
       const saved = await call("complete_scan", {
         ...lease,
-        p_findings: outcome.findings,
+        p_findings: storable(outcome.findings),
         p_partial: outcome.partial,
         p_notes: outcome.notes.length ? outcome.notes.join(" ") : null,
       });

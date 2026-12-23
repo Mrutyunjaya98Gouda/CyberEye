@@ -43,7 +43,7 @@ Written for version 3.0.0. Nobody outside the project has reviewed it.
 - **Whoever controls the DNS of a domain can scan it.** That includes a former employee with access to the DNS. Remove the record to stop it.
 - **Names inside the domain that point to other people's servers.** If `shop.example.com` leads to a hosting company, a scan sends it one or two ordinary web requests. That is what a visitor's browser does too, and takeover checks need it.
 - **The operator.** Whoever runs the Supabase project can read all results.
-- **Supabase, Google, Cloudflare, crt.sh, Cert Spotter and the Internet Archive** learn which names are looked up. With an AI key, that service learns up to 20 names for each question.
+- **Supabase, Google, Cloudflare, crt.sh, Cert Spotter and the Internet Archive** learn which names are looked up. With an AI key, that service learns up to 100 names for each question.
 - **Google and Cloudflare together.** If both give the same false answer, it counts as a proof.
 - **Mass sign-ups.** Each account and each domain is limited, but many accounts with many domains can fill the five places. Turn sign-ups off or add a CAPTCHA in Supabase if that matters to you.
 - **Session tokens in the browser** are in local storage, as is usual with Supabase. The content policy makes theft by injected code hard. It does not help against malware on the computer.

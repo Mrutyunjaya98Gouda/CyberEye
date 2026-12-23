@@ -30,6 +30,9 @@ sed -n '/^# Runs as/,$p' Dockerfile | sed 's#^COPY --from=builder /app/dist#COPY
 pack "cybereye-site-$VERSION.tar.gz" "$site" .
 git archive --format=tar --prefix="cybereye-server-$VERSION/" HEAD supabase docs LICENSE README.md CHANGELOG.md |
   gzip -n > "release/cybereye-server-$VERSION.tar.gz"
-npm sbom --omit=dev --sbom-format=cyclonedx > "release/cybereye-site-$VERSION.cdx.json"
+# npm adds the time and a random number, which would make every build different.
+npm sbom --omit=dev --sbom-format=cyclonedx |
+  node -e 'const b = JSON.parse(require("fs").readFileSync(0)); delete b.serialNumber; delete b.metadata.timestamp;
+    console.log(JSON.stringify(b, null, 1))' > "release/cybereye-site-$VERSION.cdx.json"
 cp supabase/functions/deno.lock "release/cybereye-server-$VERSION.deno.lock"
 (cd release && sha256sum -- * > SHA256SUMS && cat SHA256SUMS)

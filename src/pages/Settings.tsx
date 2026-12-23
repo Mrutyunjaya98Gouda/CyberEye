@@ -42,6 +42,10 @@ const Settings = () => {
   const [days, setDays] = useState("90");
   const [usage, setUsage] = useState<Usage[]>([]);
   const [password, setPassword] = useState("");
+  const [current, setCurrent] = useState("");
+  const [next, setNext] = useState("");
+  // Set by the link in a "forgot password" mail.
+  const [forgotten, setForgotten] = useState(window.location.hash === "#new-password");
   const userId = user?.id;
 
   useEffect(() => {
@@ -79,6 +83,26 @@ const Settings = () => {
     else toast.success("Saved");
   };
 
+  const changePassword = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setBusy(true);
+    const { error } = await supabase.auth.updateUser({
+      password: next,
+      ...(forgotten ? {} : { current_password: current }),
+    });
+    setBusy(false);
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
+    // Whoever else is signed in with this account must not stay signed in.
+    await supabase.auth.signOut({ scope: "others" });
+    setCurrent("");
+    setNext("");
+    setForgotten(false);
+    toast.success("Your password was changed, and other devices were signed out");
+  };
+
   const deleteAllScans = async () => {
     setBusy(true);
     const { error } = await supabase.from("scans").delete().eq("user_id", user.id);
@@ -113,6 +137,36 @@ const Settings = () => {
           <LogOut />
           Sign out
         </Button>
+        <form onSubmit={changePassword} className="flex flex-wrap items-end gap-3 pt-2">
+          {!forgotten && (
+            <div className="space-y-2">
+              <Label htmlFor="current-password">Current password</Label>
+              <Input
+                id="current-password"
+                type="password"
+                autoComplete="current-password"
+                required
+                value={current}
+                onChange={(event) => setCurrent(event.target.value)}
+              />
+            </div>
+          )}
+          <div className="space-y-2">
+            <Label htmlFor="new-password">New password</Label>
+            <Input
+              id="new-password"
+              type="password"
+              autoComplete="new-password"
+              minLength={12}
+              required
+              value={next}
+              onChange={(event) => setNext(event.target.value)}
+            />
+          </div>
+          <Button type="submit" variant="outline" disabled={busy}>
+            Change password
+          </Button>
+        </form>
       </Card>
 
       <Card className="p-6 bg-card/30 space-y-4">

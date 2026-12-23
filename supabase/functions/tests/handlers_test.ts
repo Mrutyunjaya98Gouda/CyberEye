@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { createAccount } from "../account/handler.ts";
 import { createDomains } from "../domains/handler.ts";
 import { createHealth } from "../health/handler.ts";
-import { createWorker, type WorkerDeps } from "../scan-worker/handler.ts";
+import { createWorker, storable, type WorkerDeps } from "../scan-worker/handler.ts";
 import { readKey } from "../_shared/client.ts";
 import { readDnsReply } from "../_shared/net.ts";
 
@@ -253,6 +253,13 @@ Deno.test("limits checks and hides domains of other users", async () => {
   const db = database({ consume_quota: () => ({ data: false }) }, domainRow);
   const busy = createDomains({ client: db.client, checkProof: () => assert.fail() });
   assert.equal((await busy(post("good", { action: "verify", id: ID }))).status, 429);
+});
+
+Deno.test("text that the database cannot store does not cost the whole result", () => {
+  const found = [{ name: "a", cname_record: "x\u0000y\ud800", ips: ["1\n"], risk: 5, none: null }];
+  assert.deepEqual(storable(found), [
+    { name: "a", cname_record: "xy\ufffd", ips: ["1"], risk: 5, none: null },
+  ]);
 });
 
 // ---- account ----

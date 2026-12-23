@@ -7,6 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
 import { z } from "zod";
 
 const email = z.email("Invalid email address");
@@ -66,6 +67,23 @@ const Auth = () => {
       toast.success("Signed in successfully");
       navigate("/");
     }
+  };
+
+  const handleForgotten = async () => {
+    const valid = signInSchema.shape.email.safeParse(email);
+    if (!valid.success) {
+      setErrors({ email: "Enter your email address first" });
+      return;
+    }
+    setErrors({});
+    setLoading(true);
+    const { error } = await supabase.auth
+      .resetPasswordForEmail(email, { redirectTo: window.location.origin + "/" })
+      .catch(() => ({ error: new Error("The server could not be reached.") }));
+    setLoading(false);
+    // The same answer for every address, so that nobody can look up who has an account.
+    if (error) toast.error(error.message);
+    else toast.success("If this address has an account, a mail with a link is on its way.");
   };
 
   const handleSignUp = async (e: React.FormEvent) => {
@@ -180,6 +198,15 @@ const Auth = () => {
 
                 <Button type="submit" variant="cyber" className="w-full" disabled={loading}>
                   {loading ? "Signing in..." : "Sign In"}
+                </Button>
+                <Button
+                  type="button"
+                  variant="link"
+                  className="w-full text-brand"
+                  disabled={loading}
+                  onClick={handleForgotten}
+                >
+                  Forgot password?
                 </Button>
               </form>
             </TabsContent>

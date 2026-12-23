@@ -10,7 +10,7 @@ CyberEye finds the public subdomains of a domain **that you have proved to contr
 
 ## Try it on your computer
 
-You need Linux or macOS, Docker, Node.js 20.19 or later, and `openssl`. No account is needed.
+You need Linux (or macOS, which is not tested), Docker, Node.js 20.19 or later, and `openssl`. No account is needed.
 
 ```bash
 npm ci
@@ -45,6 +45,7 @@ The risk score is a fixed formula in [`detection.ts`](supabase/functions/_shared
 - It does not find every subdomain. Tools with dozens of sources, such as subfinder and Amass, find more.
 - It does not check NS or MX records for takeovers, or takeovers through a wildcard record. baddns does.
 - A reported takeover risk is a sign and not a proof. CyberEye never tries to claim a name, and some services ask a new owner for proof.
+- Its only log of actions is the usage list. There are no teams or roles.
 - It does not protect against somebody who controls the DNS of your domain, because DNS is the proof.
 - "Unknown" and "incomplete" mean what they say. CyberEye does not fill gaps with guesses or sample data.
 
