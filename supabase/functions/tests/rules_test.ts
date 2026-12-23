@@ -165,11 +165,11 @@ Deno.test("scores add up and stay within 0 to 100", () => {
 Deno.test("reads names from certificate records", () => {
   assert.deepEqual(
     parseCertificateNames([
-      { name_value: "*.example.com\nWWW.example.com" },
-      { name_value: "www.example.com" },
+      { name_value: "*.dev.example.com\nWWW.example.com" },
+      { name_value: "www.example.com\nw*.example.com\n*.*.example.com" },
       {},
     ]),
-    ["www.example.com"]
+    ["dev.example.com", "www.example.com"]
   );
 });
 
@@ -186,4 +186,33 @@ Deno.test("an AI answer without a real rating is refused, not filled in", () => 
 Deno.test("errors of any kind become text for the log", () => {
   assert.equal(reason(new Error("no route")), "no route");
   assert.equal(reason("plain text"), "plain text");
+});
+
+Deno.test("international names are looked up in their ASCII form", () => {
+  assert.equal(normaliseDomain("https://Bücher.example/shop"), "xn--bcher-kva.example");
+  assert.equal(normaliseDomain("*.example.com"), "*.example.com");
+  // Look-alike digits and dots must not hide an address.
+  assert.equal(isValidDomain(normaliseDomain("１２７.0.0.1")).valid, false);
+  assert.equal(isValidDomain(normaliseDomain("db。internal")).valid, false);
+  assert.equal(isValidDomain(normaliseDomain("bü cher.example")).valid, false);
+});
+
+Deno.test("the service address of Azure machines is not contacted", () => {
+  assert.equal(isPublicIPv4("168.63.129.16"), false);
+  assert.equal(isPublicIPv4("168.63.129.17"), true);
+});
+
+Deno.test("an AI answer with a broken finding is refused, because the page would fail", () => {
+  const answer = (finding: unknown) =>
+    JSON.stringify({
+      riskLevel: "low",
+      summary: "",
+      findings: [finding],
+      recommendations: [1, "a"],
+    });
+  for (const bad of [null, {}, { type: "a", severity: 5, description: "b" }]) {
+    assert.throws(() => parseAnalysis(answer(bad)), /unusable answer/);
+  }
+  const good = parseAnalysis(answer({ type: "a", severity: "low", description: "b" }));
+  assert.deepEqual(good.recommendations, ["a"]);
 });

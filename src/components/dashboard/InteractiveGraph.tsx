@@ -132,20 +132,26 @@ export function InteractiveGraph({ subdomains, targetDomain }: InteractiveGraphP
               ? "active"
               : "inactive";
 
-      nodes.push({
-        id: sub.name,
-        label: sub.name.replace(`.${targetDomain}`, ""),
-        type: "subdomain",
+      const facts = {
         status,
         riskScore: sub.riskScore,
         cloudProvider: sub.cloudProvider || undefined,
         technologies: sub.technologies,
-        size: getNodeSize({ type: "subdomain", riskScore: sub.riskScore } as GraphNode),
-      });
-      nodeSet.add(sub.name);
-
-      // Link subdomain to domain
-      links.push({ source: targetDomain, target: sub.name, type: "primary" });
+      } as const;
+      if (sub.name === targetDomain) {
+        // The domain itself is the node in the middle.
+        Object.assign(nodes[0], facts);
+      } else {
+        nodes.push({
+          id: sub.name,
+          label: sub.name.replace(`.${targetDomain}`, ""),
+          type: "subdomain",
+          ...facts,
+          size: getNodeSize({ type: "subdomain", riskScore: sub.riskScore } as GraphNode),
+        });
+        nodeSet.add(sub.name);
+        links.push({ source: targetDomain, target: sub.name, type: "primary" });
+      }
 
       // Add IP nodes (limit to 1 per subdomain for cleaner graph)
       if (sub.ipAddresses.length > 0) {
@@ -793,7 +799,7 @@ export function InteractiveGraph({ subdomains, targetDomain }: InteractiveGraphP
           height={dimensions.height}
           className="w-full"
           role="img"
-          aria-label={`Graph of ${subdomains.length} subdomains of ${targetDomain}. The table view lists the same data.`}
+          aria-label={`Graph of ${subdomains.length} names of ${targetDomain}. The table view lists the same data.`}
           style={{
             background: "radial-gradient(ellipse at center, #0a0a0a 0%, #050505 100%)",
           }}

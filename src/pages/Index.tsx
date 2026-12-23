@@ -201,7 +201,7 @@ const Index = () => {
         {!isScanning && hasResults && (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 animate-fade-in">
             <StatsCard
-              title="Total Subdomains"
+              title="Names Found"
               value={currentScanResult.totalSubdomains}
               subtitle={`Target: ${currentScanResult.targetDomain}`}
               icon={Globe}
@@ -238,6 +238,13 @@ const Index = () => {
           </div>
         )}
 
+        {!isScanning && currentScanResult.notes && (
+          <p role="note" className="text-sm text-warning">
+            {currentScanResult.incomplete && "This scan is incomplete. "}
+            {currentScanResult.notes}
+          </p>
+        )}
+
         {/* Results Section */}
         {!isScanning && hasResults && (
           <div className="space-y-4 animate-slide-up">
@@ -254,14 +261,11 @@ const Index = () => {
                     subdomains={filteredSubdomains}
                   />
                   <ScanComparison />
-                  <ReportGenerator scanResult={currentScanResult} subdomains={filteredSubdomains} />
+                  <ReportGenerator scanResult={currentScanResult} />
                 </Suspense>
               </div>
               <Suspense fallback={<Skeleton className="h-10 w-32" />}>
-                <ExportPanel
-                  subdomains={filteredSubdomains}
-                  targetDomain={currentScanResult.targetDomain}
-                />
+                <ExportPanel subdomains={filteredSubdomains} scanResult={currentScanResult} />
               </Suspense>
             </div>
 

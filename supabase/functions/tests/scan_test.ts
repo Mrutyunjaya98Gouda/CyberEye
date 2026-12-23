@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { runScan, type Finding, type ScanDeps } from "../_shared/scan.ts";
-import { readDnsReply, type DnsResult } from "../_shared/net.ts";
+import { readDnsReply, safeGet, type DnsResult } from "../_shared/net.ts";
 import type { Database } from "../../../src/integrations/supabase/types.ts";
 
 // Fails to compile if the scanner writes a column that the database types do not have.
@@ -60,7 +60,11 @@ Deno.test("guesses that match a wildcard record are left out", async () => {
     ),
     5_000
   );
-  assert.deepEqual(out.findings.map((f) => f.name).sort(), ["api.example.com", "real.example.com"]);
+  assert.deepEqual(out.findings.map((f) => f.name).sort(), [
+    "api.example.com",
+    "example.com",
+    "real.example.com",
+  ]);
   assert.match(out.notes.join(), /wildcard/);
 });
 
@@ -182,7 +186,136 @@ Deno.test("does not flood one address behind many names", async () => {
     5_000
   );
   assert.equal(contacted, 200);
-  assert.equal(out.findings.length, 1_000);
+  // And the domain itself.
+  assert.equal(out.findings.length, 1_001);
   assert.equal(out.partial, true);
-  assert.match(out.notes.join(), /800 names were not contacted/);
+  assert.match(out.notes.join(), /801 names were not contacted/);
+});
+
+const names = (count: number) => Array.from({ length: count }, (_, i) => `n${i}.example.com`);
+const VICTIM = "9.9.9.9";
+
+Deno.test("redirects and changing DNS cannot aim a scan at one address", async () => {
+  for (const attack of ["redirect", "second lookup"]) {
+    const requests: Record<string, number> = {};
+    const looked = new Set<string>();
+    let next = 0;
+    const own = () => dns(`8.8.${next >> 8}.${next++ & 255}`);
+    const out = await runScan(
+      "example.com",
+      { dnsBruteforce: false },
+      deps(
+        {},
+        {
+          // Every name has its own address at first, so the limit for names never applies.
+          resolve: (name) => {
+            const first = !looked.has(name);
+            looked.add(name);
+            return Promise.resolve(first ? own() : dns(VICTIM));
+          },
+          certificateNames: () => Promise.resolve(names(1_500)),
+          get: (url, scope, signal, mayContact) =>
+            safeGet(url, scope, signal, mayContact, {
+              resolve: (name) =>
+                Promise.resolve(
+                  attack === "redirect" && !name.startsWith("aim") ? own() : dns(VICTIM)
+                ),
+              request: (ip) => {
+                requests[ip] = (requests[ip] ?? 0) + 1;
+                const headers = new Headers({ location: "https://aim.example.com/" });
+                return Promise.resolve({ status: 302, headers, body: "" });
+              },
+            }),
+        }
+      ),
+      10_000
+    );
+    assert.equal(requests[VICTIM], 400, attack);
+    if (attack === "second lookup") {
+      assert.equal(out.partial, true);
+      assert.match(out.notes.join(), /not contacted/);
+      // A name that was not checked is not called inactive.
+      assert.ok(out.findings.some((f) => f.status === "unknown"));
+      assert.ok(out.findings.every((f) => f.status !== "inactive"));
+    }
+  }
+});
+
+Deno.test("a wildcard whose address changes does not turn every guess into a finding", async () => {
+  let turn = 0;
+  const out = await runScan(
+    "example.com",
+    {},
+    deps(
+      {},
+      {
+        resolve: (name) =>
+          Promise.resolve(
+            name === "shop.example.com"
+              ? readDnsReply({ Status: 0, Answer: [{ type: 5, data: "shops.example.net." }] })
+              : dns(`8.8.8.${turn++ % 250}`)
+          ),
+        certificateNames: () => Promise.resolve(["real.example.com"]),
+      }
+    ),
+    5_000
+  );
+  assert.deepEqual(out.findings.map((f) => f.name).sort(), [
+    "example.com",
+    "real.example.com",
+    "shop.example.com",
+  ]);
+  assert.match(out.notes.join(), /addresses change/);
+});
+
+Deno.test("guesses are marked as uncertain when the wildcard check fails", async () => {
+  const out = await runScan(
+    "example.com",
+    {},
+    deps(
+      {},
+      {
+        resolve: (name) =>
+          name.startsWith("random") ? Promise.reject(new Error("down")) : Promise.resolve(none),
+      }
+    ),
+    5_000
+  );
+  assert.equal(out.partial, true);
+  assert.match(out.notes.join(), /may not be real/);
+});
+
+Deno.test("checks the domain itself, and its own name is no anomaly", async () => {
+  const github = dns("185.199.108.153");
+  const out = await runScan(
+    "latest-dev.com",
+    { ctLogs: false, dnsBruteforce: false },
+    deps(
+      { "latest-dev.com": github },
+      {
+        get: () =>
+          Promise.resolve({
+            status: 404,
+            headers: new Headers(),
+            body: "There isn't a GitHub Pages site here.",
+          }),
+      }
+    ),
+    5_000
+  );
+  assert.deepEqual(
+    out.findings.map((f) => [f.name, f.takeover_type, f.is_anomaly]),
+    [["latest-dev.com", "GitHub Pages", false]]
+  );
+});
+
+Deno.test("a scan that leaves names out is incomplete", async () => {
+  const out = await runScan(
+    "example.com",
+    { httpProbe: false },
+    deps({}, { certificateNames: () => Promise.resolve(names(2_500)) }),
+    5_000
+  );
+  assert.equal(out.partial, true);
+  assert.match(out.notes.join(), /first 2000/);
 });

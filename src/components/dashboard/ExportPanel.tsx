@@ -1,16 +1,18 @@
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { csvCell, escapeMarkdown } from "@/lib/escape";
-import { Subdomain } from "@/types/subdomain";
+import type { ScanResult, Subdomain } from "@/types/subdomain";
 import { Download, FileJson, FileText, FileSpreadsheet, FileCode } from "lucide-react";
 import { toast } from "sonner";
 
 interface ExportPanelProps {
+  /** The names that pass the filter. */
   subdomains: Subdomain[];
-  targetDomain: string;
+  scanResult: ScanResult;
 }
 
-export function ExportPanel({ subdomains, targetDomain }: ExportPanelProps) {
+export function ExportPanel({ subdomains, scanResult }: ExportPanelProps) {
+  const { targetDomain } = scanResult;
   const exportJson = () => {
     const blob = new Blob([JSON.stringify(subdomains, null, 2)], { type: "application/json" });
     downloadFile(blob, `${targetDomain}-subdomains.json`);
@@ -87,11 +89,18 @@ export function ExportPanel({ subdomains, targetDomain }: ExportPanelProps) {
     md += `**Target Domain:** ${targetDomain}\n`;
     md += `**Generated:** ${now}\n`;
     md += `**Tool:** CyberEye\n\n`;
+    // Whoever reads the file later sees neither the filter nor the note on the page.
+    if (subdomains.length < scanResult.subdomains.length) {
+      md += `**Filtered:** ${subdomains.length} of ${scanResult.subdomains.length} names\n\n`;
+    }
+    if (scanResult.notes) {
+      md += `**${scanResult.incomplete ? "Incomplete scan" : "Note"}:** ${escapeMarkdown(scanResult.notes)}\n\n`;
+    }
 
     md += `## Executive Summary\n\n`;
     md += `| Metric | Count |\n`;
     md += `|--------|-------|\n`;
-    md += `| Total Subdomains | ${subdomains.length} |\n`;
+    md += `| Names | ${subdomains.length} |\n`;
     md += `| Active | ${activeCount} |\n`;
     md += `| Anomalies | ${anomalyCount} |\n`;
     md += `| Takeover Vulnerable | ${takeoverCount} |\n`;

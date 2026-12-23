@@ -76,6 +76,8 @@ export async function fetchScanResult(scanId: string): Promise<ScanResult> {
     cloudAssets: scan.cloud_assets ?? 0,
     takeoverVulnerable: scan.takeover_vulnerable ?? 0,
     subdomains,
+    incomplete: scan.is_partial,
+    notes: scan.error_message,
     scanStarted: scan.started_at ?? scan.created_at,
     scanCompleted: scan.completed_at,
   };

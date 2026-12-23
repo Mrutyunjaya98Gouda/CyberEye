@@ -46,8 +46,15 @@ export async function readJson(
   req: Request,
   maxBytes = 64 * 1024
 ): Promise<Record<string, unknown>> {
-  const text = await req.text();
-  if (text.length > maxBytes) throw new RequestError("The request is too large.", 413);
+  // Counted while reading, so that a huge request never fills the memory.
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for await (const chunk of req.body ?? []) {
+    size += chunk.length;
+    if (size > maxBytes) throw new RequestError("The request is too large.", 413);
+    chunks.push(chunk);
+  }
+  const text = await new Blob(chunks as BlobPart[]).text();
   try {
     const body = JSON.parse(text);
     if (body && typeof body === "object" && !Array.isArray(body)) return body;

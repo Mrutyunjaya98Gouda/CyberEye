@@ -12,6 +12,10 @@ updates:
         patterns: ["react", "react-dom", "@types/react", "@types/react-dom"]
       small-updates:
         update-types: ["minor", "patch"]
+    ignore:
+      # The types must describe the oldest Node.js that the README names, not the newest.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
     labels: ["dependencies"]
     commit-message:
       prefix: chore

@@ -1,6 +1,10 @@
 # Changelog
 
-## 3.0.0 (not released)
+## 3.0.0
+
+**Beta.** Tested against a local Supabase and never against a hosted project or a domain on the real internet. There has been no independent security review. The open points are in [docs/READINESS.md](docs/READINESS.md).
+
+The files: `cybereye-site` is the website, ready for `docker compose up --build`. `cybereye-server` is the database and the functions, with the documents. The `.cdx.json` file and `deno.lock` list the packages in each. `SHA256SUMS` has the checksums. To check where a file comes from: `gh attestation verify FILE --repo Mrutyunjaya98Gouda/CyberEye`
 
 ### Upgrading from 2.x
 
@@ -23,6 +27,9 @@
 - A strict content security policy with Trusted Types, and accessibility checks in the tests.
 - End-to-end tests with a real browser, a local Supabase and Supabase's own runtime.
 - A benchmark against nuclei and baddns.
+- The domain itself is checked, and not only the names below it. A certificate for `*.dev.example.com` also leads to `dev.example.com`.
+- International names can be typed as they are written, such as `bücher.example`.
+- An incomplete scan says so on the page and in every report.
 
 ### Changed
 
@@ -32,6 +39,11 @@
 
 ### Fixed
 
+- A scan sends at most 400 requests to one address. Before, redirects or a DNS answer that changed could aim thousands at one.
+- Names with thousands of addresses could fill the database.
+- A wildcard record that gives another address each time turned every guessed name into a finding.
+- A scan that ended while the page was loading was not shown.
+- The PDF report left out takeover risks after the tenth, and reports followed the filter on the page without saying so. The overall rating in it had no basis and is gone.
 - A character that Postgres cannot store, sent by a scanned server, could cost the whole result.
 - One broken international name in a certificate could end a whole scan.
 - The graph started more and more timers while it was open.

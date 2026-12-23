@@ -40,6 +40,7 @@ describe("useScans", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     vi.useFakeTimers();
+    sessionStorage.clear();
     mocks.requestScan.mockResolvedValue("scan-1");
     mocks.fetchActiveScan.mockResolvedValue(null);
     mocks.rpc.mockResolvedValue({ error: null });
@@ -84,6 +85,39 @@ describe("useScans", () => {
     expect(mocks.requestScan).not.toHaveBeenCalled();
     expect(mocks.fetchScan).toHaveBeenCalledWith("scan-9");
     expect(result.current.scanProgress).toBe(40);
+  });
+
+  it("shows the result of a scan that ended while the page was loading again", async () => {
+    mocks.fetchScan.mockResolvedValue(running);
+    const { unmount } = await start();
+    unmount();
+    await tick(10_000);
+    // The server has nothing that is waiting or running any more.
+    mocks.fetchScan.mockResolvedValue(completed);
+    mocks.fetchScanResult.mockResolvedValue({ id: "scan-1", totalSubdomains: 3 });
+    const { result, unmount: leave } = renderHook(() => useScans());
+    await tick();
+    expect(result.current.scanResult).toEqual({ id: "scan-1", totalSubdomains: 3 });
+    // Shown once, and not again on every later visit.
+    leave();
+    mocks.fetchScan.mockClear();
+    renderHook(() => useScans());
+    await tick();
+    expect(mocks.fetchScan).not.toHaveBeenCalled();
+  });
+
+  it("shows the scan that was chosen last, not the one that arrived last", async () => {
+    let first!: (value: unknown) => void;
+    mocks.fetchScanResult.mockReturnValueOnce(new Promise((resolve) => (first = resolve)));
+    mocks.fetchScanResult.mockResolvedValueOnce({ id: "second" });
+    const { result } = renderHook(() => useScans());
+    await act(async () => {
+      const slow = result.current.loadPreviousScan("first");
+      await result.current.loadPreviousScan("second");
+      first({ id: "first" });
+      await slow;
+    });
+    expect(result.current.scanResult).toEqual({ id: "second" });
   });
 
   it("follows a slow scan with the server's own progress, then shows its result", async () => {

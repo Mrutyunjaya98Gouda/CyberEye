@@ -10,17 +10,22 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { escapeHtml } from "@/lib/escape";
-import { Subdomain, ScanResult } from "@/types/subdomain";
+import type { ScanResult } from "@/types/subdomain";
 import { FileText, Download, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import jsPDF from "jspdf";
 
 interface ReportGeneratorProps {
   scanResult: ScanResult;
-  subdomains: Subdomain[];
 }
 
-export function ReportGenerator({ scanResult, subdomains }: ReportGeneratorProps) {
+export function ReportGenerator({ scanResult }: ReportGeneratorProps) {
+  // Always the whole scan. A filter on the page must not hide a risk from the report.
+  const { subdomains } = scanResult;
+  const highestScore = Math.max(0, ...subdomains.map((s) => s.riskScore));
+  const note =
+    scanResult.notes &&
+    (scanResult.incomplete ? "This scan is incomplete. " : "") + scanResult.notes;
   const [isGenerating, setIsGenerating] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
 
@@ -90,11 +95,11 @@ export function ReportGenerator({ scanResult, subdomains }: ReportGeneratorProps
       pdf.setFont("helvetica", "normal");
 
       const summaryData = [
-        `Total Subdomains Discovered: ${scanResult.totalSubdomains}`,
+        `Names Found: ${scanResult.totalSubdomains}`,
         `Active Subdomains: ${scanResult.activeSubdomains} (${Math.round((scanResult.activeSubdomains / scanResult.totalSubdomains) * 100) || 0}%)`,
         `Anomalies Detected: ${scanResult.anomalies}`,
         `Cloud Assets: ${scanResult.cloudAssets}`,
-        `Takeover Vulnerabilities: ${scanResult.takeoverVulnerable}`,
+        `Takeover Risks: ${scanResult.takeoverVulnerable}`,
       ];
 
       summaryData.forEach((line) => {
@@ -103,32 +108,15 @@ export function ReportGenerator({ scanResult, subdomains }: ReportGeneratorProps
       });
       yPos += 15;
 
-      // Risk Assessment
-      checkPageBreak(30);
-      pdf.setTextColor(114, 14, 30);
-      pdf.setFontSize(14);
-      pdf.setFont("helvetica", "bold");
-      pdf.text("Risk Assessment", 20, yPos);
-      yPos += 10;
-
-      const riskLevel =
-        scanResult.takeoverVulnerable > 5
-          ? "CRITICAL"
-          : scanResult.takeoverVulnerable > 0 || scanResult.anomalies > 10
-            ? "HIGH"
-            : scanResult.anomalies > 5
-              ? "MEDIUM"
-              : "LOW";
-
-      if (riskLevel === "CRITICAL") pdf.setFillColor(255, 0, 0);
-      else if (riskLevel === "HIGH") pdf.setFillColor(255, 100, 0);
-      else if (riskLevel === "MEDIUM") pdf.setFillColor(255, 200, 0);
-      else pdf.setFillColor(0, 200, 100);
-      pdf.roundedRect(20, yPos - 3, 60, 12, 2, 2, "F");
-      pdf.setTextColor(255, 255, 255);
-      pdf.setFont("helvetica", "bold");
-      pdf.text(`Overall Risk: ${riskLevel}`, 25, yPos + 5);
-      yPos += 20;
+      pdf.text(`Highest risk score: ${highestScore} of 100`, 20, yPos);
+      yPos += 6;
+      const remarks = pdf.splitTextToSize(
+        `The score gives an order for reading. It is not a CVSS score.${note ? `\n${note}` : ""}`,
+        pageWidth - 40
+      );
+      checkPageBreak(5 * remarks.length);
+      pdf.text(remarks, 20, yPos);
+      yPos += 5 * remarks.length + 10;
 
       // Detailed Findings
       checkPageBreak(30);
@@ -179,12 +167,12 @@ export function ReportGenerator({ scanResult, subdomains }: ReportGeneratorProps
         pdf.setTextColor(50, 50, 50);
         pdf.setFontSize(8);
         pdf.setFont("helvetica", "normal");
-        takeoverVuln.slice(0, 10).forEach((sub) => {
-          checkPageBreak(8);
+        takeoverVuln.forEach((sub) => {
           const lines = pdf.splitTextToSize(
             `• ${sub.name} - ${sub.takeoverType}. ${sub.takeoverEvidence ?? ""}`,
             150
           );
+          checkPageBreak(5 * lines.length + 1);
           pdf.text(lines, 30, yPos);
           yPos += 5 * lines.length + 1;
         });
@@ -227,7 +215,7 @@ export function ReportGenerator({ scanResult, subdomains }: ReportGeneratorProps
       pdf.setTextColor(114, 14, 30);
       pdf.setFontSize(14);
       pdf.setFont("helvetica", "bold");
-      pdf.text("Complete Subdomain List", 20, yPos);
+      pdf.text("Complete List", 20, yPos);
       yPos += 12;
 
       pdf.setTextColor(50, 50, 50);
@@ -330,6 +318,7 @@ export function ReportGenerator({ scanResult, subdomains }: ReportGeneratorProps
     <div class="card">
       <h2>Target: ${escapeHtml(scanResult.targetDomain)}</h2>
       <p>Generated: ${new Date().toLocaleString()}</p>
+      ${note ? `<p class="risk-medium">${escapeHtml(note)}</p>` : ""}
     </div>
 
     <div class="card">
@@ -337,7 +326,7 @@ export function ReportGenerator({ scanResult, subdomains }: ReportGeneratorProps
       <div class="stats-grid">
         <div class="stat">
           <div class="stat-value">${scanResult.totalSubdomains}</div>
-          <div class="stat-label">Total Subdomains</div>
+          <div class="stat-label">Names Found</div>
         </div>
         <div class="stat">
           <div class="stat-value" style="color: #00ff99">${scanResult.activeSubdomains}</div>
@@ -376,7 +365,7 @@ export function ReportGenerator({ scanResult, subdomains }: ReportGeneratorProps
               (sub) => `
             <tr>
               <td>${escapeHtml(sub.name)}</td>
-              <td><span class="badge ${sub.isAnomaly ? "badge-anomaly" : sub.status === "active" ? "badge-active" : "badge-inactive"}">${sub.isAnomaly ? "Anomaly" : sub.status}</span></td>
+              <td><span class="badge ${sub.status === "active" ? "badge-active" : "badge-inactive"}">${sub.status}</span>${sub.isAnomaly ? ' <span class="badge badge-anomaly">Anomaly</span>' : ""}</td>
               <td class="${sub.riskScore > 50 ? "risk-high" : sub.riskScore > 25 ? "risk-medium" : "risk-low"}">${sub.riskScore}</td>
               <td>${escapeHtml(sub.cloudProvider || "-")}</td>
               <td>${escapeHtml(sub.technologies.slice(0, 3).join(", ") || "-")}</td>

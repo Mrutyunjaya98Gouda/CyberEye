@@ -153,7 +153,7 @@ Deno.test("saves the findings of every waiting scan under its lease", async () =
     (saved[0].p_findings as { name: string }[]).map((f) => f.name),
     ["www.example.com"]
   );
-  assert.ok(w.contacted.every((name) => name.endsWith(".example.com")));
+  assert.ok(w.contacted.every((name) => /(^|\.)example\.com$/.test(name)));
 });
 
 Deno.test("contacts nothing when the proof of ownership is gone", async () => {
@@ -333,4 +333,22 @@ Deno.test("reads the project's keys in the new and the old format", () => {
   );
   assert.equal(from({ SUPABASE_SECRET_KEYS: "broken", SUPABASE_SERVICE_ROLE_KEY: "old" }), "old");
   assert.throws(() => from({}), /not set/);
+});
+
+Deno.test("a request that is too large is refused while it arrives", async () => {
+  let sent = 0;
+  const body = new ReadableStream({
+    pull(out) {
+      sent += 64 * 1024;
+      out.enqueue(new Uint8Array(64 * 1024));
+    },
+  });
+  const handler = createDomains({ client: database().client, checkProof: () => assert.fail() });
+  const request = new Request("http://x/", {
+    method: "POST",
+    headers: { authorization: "Bearer good" },
+    body,
+  });
+  assert.equal((await handler(request)).status, 413);
+  assert.ok(sent < 1024 * 1024);
 });

@@ -7,6 +7,9 @@ export interface AnalysisResult {
   recommendations: string[];
 }
 
+const isFinding = (f: Partial<AnalysisResult["findings"][number]> | null) =>
+  [f?.type, f?.severity, f?.description].every((text) => typeof text === "string");
+
 /** Refuses a reply that does not have the expected shape instead of filling in a rating. */
 export function parseAnalysis(response: string): AnalysisResult {
   try {
@@ -14,11 +17,14 @@ export function parseAnalysis(response: string): AnalysisResult {
     if (
       ["low", "medium", "high", "critical"].includes(data.riskLevel) &&
       typeof data.summary === "string" &&
-      Array.isArray(data.findings)
+      Array.isArray(data.findings) &&
+      data.findings.every(isFinding)
     ) {
       return {
         ...data,
-        recommendations: Array.isArray(data.recommendations) ? data.recommendations : [],
+        recommendations: (Array.isArray(data.recommendations) ? data.recommendations : []).filter(
+          (r: unknown) => typeof r === "string"
+        ),
       };
     }
   } catch {

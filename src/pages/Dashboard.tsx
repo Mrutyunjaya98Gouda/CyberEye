@@ -149,7 +149,7 @@ const Dashboard = () => {
             <div className="text-3xl font-bold font-mono text-foreground">
               {stats.totalSubdomains}
             </div>
-            <div className="text-xs text-muted-foreground mt-1">Total Subdomains</div>
+            <div className="text-xs text-muted-foreground mt-1">Names Found</div>
           </Card>
 
           <Card className="p-5 border-success/30 bg-gradient-to-br from-success/10 to-transparent hover:border-success/50 transition-all">

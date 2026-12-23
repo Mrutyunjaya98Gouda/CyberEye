@@ -41,6 +41,9 @@ export interface ScanResult {
   cloudAssets: number;
   takeoverVulnerable: number;
   subdomains: Subdomain[];
+  /** Names or checks are missing. The notes say which. */
+  incomplete: boolean;
+  notes: string | null;
   scanStarted: string | null;
   scanCompleted: string | null;
 }
@@ -85,6 +88,8 @@ export const defaultScanResult: ScanResult = {
   cloudAssets: 0,
   takeoverVulnerable: 0,
   subdomains: [],
+  incomplete: false,
+  notes: null,
   scanStarted: null,
   scanCompleted: null,
 };

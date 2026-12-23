@@ -54,13 +54,16 @@ const services = {
     const [name, type] = [url.searchParams.get("name"), url.searchParams.get("type")];
     let reply = lookup(name, type);
     if (settings.disagree && host === "cloudflare-dns.com" && type === "TXT") reply = { Status: 3 };
+    const delay = settings.dnsDelayMs;
+    if (delay > 1_000) throw new Error("The lab waits for at most a second.");
     setTimeout(() => {
       res.setHeader("content-type", "application/dns-json");
       res.end(JSON.stringify(reply));
-    }, settings.dnsDelayMs);
+    }, delay);
   },
   certificates(url, res) {
     const domain = url.searchParams.get("q").replace("%.", "");
+    res.setHeader("content-type", "application/json");
     const names = Object.keys(zone).filter((n) => n.endsWith("." + domain));
     res.end(
       JSON.stringify([
@@ -71,26 +74,26 @@ const services = {
     );
   },
   archive(_url, res) {
+    res.setHeader("content-type", "application/json");
     res.end(JSON.stringify([["original"], ["https://www.shop.test/old-page"]]));
   },
 };
 
-const sites = {
-  "docs.shop.test": (res) => {
-    res.statusCode = 404;
-    res.end("<h1>404</h1><p>There isn't a GitHub Pages site here.</p>");
-  },
-  "away.shop.test": (res) => {
-    res.statusCode = 302;
-    res.setHeader("location", "https://victim.test/secret");
-    res.end();
-  },
-  "legacy-portal.shop.test": (res) => {
-    res.setHeader("server", "Apache/2.2.3");
-    res.setHeader("x-powered-by", `<img src=x onerror=alert(1)>`);
-    res.end("old");
-  },
-};
+/** Every other host answers "hello". */
+const sites = new Map(
+  Object.entries({
+    "docs.shop.test": {
+      status: 404,
+      body: "<h1>404</h1><p>There isn't a GitHub Pages site here.</p>",
+    },
+    "away.shop.test": { status: 302, headers: { location: "https://victim.test/secret" } },
+    "legacy-portal.shop.test": {
+      headers: { server: "Apache/2.2.3", "x-powered-by": `<img src=x onerror=alert(1)>` },
+      body: "old",
+    },
+  })
+);
+const DEFAULT_SITE = { headers: { server: "nginx/1.31" }, body: "hello" };
 
 function handle(req, res) {
   const host = (req.headers.host ?? "").split(":")[0];
@@ -99,9 +102,9 @@ function handle(req, res) {
   if (host === "crt.sh") return services.certificates(url, res);
   if (host === "web.archive.org") return services.archive(url, res);
   requests.push({ host, path: url.pathname });
-  if (sites[host]) return sites[host](res);
-  res.setHeader("server", "nginx/1.31");
-  res.end("hello");
+  const { status = 200, headers = {}, body = "" } = sites.get(host) ?? DEFAULT_SITE;
+  res.writeHead(status, headers);
+  res.end(body);
 }
 
 const tls = { key: readFileSync("/certs/lab.key"), cert: readFileSync("/certs/lab.crt") };

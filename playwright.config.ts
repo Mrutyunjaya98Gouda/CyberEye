@@ -1,6 +1,8 @@
 import { defineConfig } from "@playwright/test";
 
 // Start the stack first: e2e/stack.sh up
+process.loadEnvFile("e2e/.output/stack.env");
+
 export default defineConfig({
   testDir: "e2e",
   outputDir: "e2e/.output/results",

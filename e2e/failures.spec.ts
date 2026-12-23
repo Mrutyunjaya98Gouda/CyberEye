@@ -36,7 +36,7 @@ test("a scan survives a worker that is killed halfway", async () => {
   await expect
     .poll(async () => (await scanRow(id)).status, { timeout: 100_000, intervals: [1_000] })
     .toBe("completed");
-  expect(await scanRow(id)).toMatchObject({ attempts: 2, total_subdomains: 9 });
+  expect(await scanRow(id)).toMatchObject({ attempts: 2, total_subdomains: 10 });
 });
 
 test("a DNS failure is not read as a missing record", async () => {

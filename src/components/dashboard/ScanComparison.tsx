@@ -203,7 +203,7 @@ export function ScanComparison() {
               <Card className="p-4 bg-muted/20 border-border">
                 <h3 className="font-mono text-sm text-brand mb-3">Statistics Changes</h3>
                 <div className="grid gap-2">
-                  <StatChange label="Total Subdomains" value={comparison.statsChange.total} />
+                  <StatChange label="Names Found" value={comparison.statsChange.total} />
                   <StatChange label="Active" value={comparison.statsChange.active} />
                   <StatChange label="Anomalies" value={comparison.statsChange.anomalies} />
                   <StatChange label="Cloud Assets" value={comparison.statsChange.cloud} />

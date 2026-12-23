@@ -8,6 +8,8 @@ const USER_AGENT = "CyberEye/3.0 (scan requested by the verified domain owner)";
 const MAX_BODY_BYTES = 16 * 1024;
 const MAX_HEADER_BYTES = 32 * 1024;
 const MAX_REDIRECTS = 3;
+// A name can have thousands of addresses. Its owner decides, and every one would be stored.
+const MAX_ADDRESSES = 20;
 
 export interface DnsResult {
   exists: boolean;
@@ -54,9 +56,9 @@ export function readDnsReply(reply: DohReply, ipv6Reply?: DohReply): DnsResult {
   const chain = data(TYPE.CNAME).map((name) => name.toLowerCase().replace(/\.$/, ""));
   return {
     exists: addresses.length > 0 || ipv6.length > 0 || chain.length > 0,
-    ips: addresses.filter(isPublicIPv4),
-    privateIps: addresses.filter((ip) => !isPublicIPv4(ip)),
-    ipv6,
+    ips: addresses.filter(isPublicIPv4).slice(0, MAX_ADDRESSES),
+    privateIps: addresses.filter((ip) => !isPublicIPv4(ip)).slice(0, MAX_ADDRESSES),
+    ipv6: ipv6.slice(0, MAX_ADDRESSES),
     cname: chain[0] ?? null,
     chain,
     dangling: chain.length > 0 && reply.Status === NXDOMAIN,
@@ -277,11 +279,16 @@ export function redirectTarget(location: string | null, from: URL, scope: string
   return next;
 }
 
-/** Fetches a URL and follows a few redirects in the domain, checking the address at every step. */
+/**
+ * Fetches a URL and follows a few redirects in the domain, checking the address at every step.
+ * "mayContact" is asked before every request, because the owner of the names decides where
+ * a redirect or a second lookup leads.
+ */
 export async function safeGet(
   start: string,
   scope: string,
   signal?: AbortSignal,
+  mayContact: (ip: string) => boolean = () => true,
   deps: ProbeDeps = { resolve: resolveDNS, request: requestAddress }
 ): Promise<HttpResult | null> {
   const limit = withTimeout(8_000, signal);
@@ -290,7 +297,7 @@ export async function safeGet(
   try {
     for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
       const { ips, privateIps } = await deps.resolve(url.hostname, limit);
-      if (ips.length === 0 || privateIps.length > 0) break;
+      if (ips.length === 0 || privateIps.length > 0 || !mayContact(ips[0])) break;
       const result = await deps.request(ips[0], url, limit, url.protocol === "https:" ? 443 : 80);
       if (!result) break;
       first ??= result;

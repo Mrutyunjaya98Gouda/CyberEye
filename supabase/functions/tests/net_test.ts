@@ -62,8 +62,14 @@ Deno.test(
       },
       {}
     );
-    assert.equal(await safeGet("https://in.example.com/", "example.com", undefined, deps), null);
-    assert.equal(await safeGet("https://mix.example.com/", "example.com", undefined, deps), null);
+    assert.equal(
+      await safeGet("https://in.example.com/", "example.com", undefined, undefined, deps),
+      null
+    );
+    assert.equal(
+      await safeGet("https://mix.example.com/", "example.com", undefined, undefined, deps),
+      null
+    );
     assert.deepEqual(contacted, []);
   }
 );
@@ -80,7 +86,7 @@ Deno.test("checks every redirect", async () => {
       "https://b.example.com/next": reply(301, "http://c.example.com/latest/meta-data"),
     }
   );
-  const result = await safeGet("https://a.example.com/", "example.com", undefined, deps);
+  const result = await safeGet("https://a.example.com/", "example.com", undefined, undefined, deps);
   assert.equal(result?.status, 302);
   assert.deepEqual(contacted, [
     "8.8.8.8 https://a.example.com/",
@@ -94,7 +100,7 @@ Deno.test("stops at a redirect loop", async () => {
     { "https://a.example.com/": reply(302, "/") }
   );
   assert.equal(
-    (await safeGet("https://a.example.com/", "example.com", undefined, deps))?.status,
+    (await safeGet("https://a.example.com/", "example.com", undefined, undefined, deps))?.status,
     302
   );
   assert.equal(contacted.length, 4);
@@ -193,4 +199,17 @@ Deno.test("a resolver error is a failure, and a missing name is not", () => {
   assert.deepEqual(readDnsReply({ Status: 0, Answer: [{ type: 1, data: "8.8.8.8" }] }).ips, [
     "8.8.8.8",
   ]);
+});
+
+Deno.test("keeps only a few of very many addresses, and never forgets a private one", () => {
+  const Answer = Array.from({ length: 4_000 }, (_, i) => ({
+    type: 1,
+    data: `8.${i >> 16}.${(i >> 8) & 255}.${i & 255}`,
+  }));
+  Answer.push({ type: 1, data: "10.0.0.5" });
+  const ipv6 = Answer.map((_, i) => ({ type: 28, data: `2001:db8::${i.toString(16)}` }));
+  const result = readDnsReply({ Status: 0, Answer }, { Status: 0, Answer: ipv6 });
+  assert.equal(result.ips.length, 20);
+  assert.equal(result.ipv6.length, 20);
+  assert.deepEqual(result.privateIps, ["10.0.0.5"]);
 });

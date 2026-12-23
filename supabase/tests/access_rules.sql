@@ -20,9 +20,9 @@ INSERT INTO public.subdomains (scan_id, name) VALUES
 
 -- Anonymous visitors
 SET ROLE anon;
-SELECT pg_temp.check_that((SELECT count(*) = 0 FROM public.scans), 'anon sees no scans');
-SELECT pg_temp.check_that((SELECT count(*) = 0 FROM public.subdomains), 'anon sees no subdomains');
-WITH d AS (DELETE FROM public.scans RETURNING 1) SELECT pg_temp.check_that((SELECT count(*) = 0 FROM d), 'anon deletes nothing');
+SELECT pg_temp.fails_with($$SELECT * FROM public.scans$$, 'permission denied', 'anon cannot read scans');
+SELECT pg_temp.fails_with($$SELECT * FROM public.subdomains$$, 'permission denied', 'anon cannot read results');
+SELECT pg_temp.fails_with($$DELETE FROM public.scans$$, 'permission denied', 'anon cannot delete scans');
 SELECT pg_temp.fails_with($$SELECT * FROM public.domains$$, 'permission denied', 'anon cannot read domains');
 SELECT pg_temp.fails_with($$SELECT * FROM public.usage_events$$, 'permission denied', 'anon cannot read usage');
 SELECT pg_temp.fails_with($$SELECT public.request_scan('a.example')$$, 'permission denied', 'anon cannot request a scan');
